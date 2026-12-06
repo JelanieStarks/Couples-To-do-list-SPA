@@ -39,7 +39,6 @@ const { spawn } = require('node:child_process');
     const panel = page.getByTestId('life-meeting-panel');
     await panel.getByRole('button', { name: 'New', exact: true }).click();
     await panel.getByLabel('Shared notes').fill('Written with no network');
-    await panel.getByRole('button', { name: 'Save meeting', exact: true }).click();
     await page.waitForFunction(() =>
       (localStorage.getItem('couples-workspace:test-household:browser-test:meeting-outbox') ?? '').includes('Written with no network'));
     await page.reload();
