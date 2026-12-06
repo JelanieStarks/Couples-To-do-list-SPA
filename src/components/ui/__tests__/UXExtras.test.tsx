@@ -1,7 +1,14 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import App from '../../../App';
+import { AuthProvider } from '../../../contexts/AuthContext';
+import { TaskProvider } from '../../../contexts/TaskContext';
+import { Layout } from '../Layout';
+
+const user = {
+  id: 'test-user', name: 'Test User', inviteCode: 'ABC123',
+  color: '#000000', createdAt: '2026-12-06T00:00:00.000Z',
+};
 
 // These tests focus on small UX enhancements. They aim to be readable and behavior-driven.
 
@@ -11,14 +18,10 @@ describe('Small UX enhancements', () => {
     localStorage.clear();
   });
 
-  const ensureLoggedIn = () => {
-    // If login form is present, perform quick login; otherwise, assume already authenticated
-    render(<App />);
-    const maybeNameInput = screen.queryByLabelText(/name/i);
-    if (maybeNameInput) {
-      fireEvent.change(maybeNameInput, { target: { value: 'Test User' } });
-      fireEvent.click(screen.getByRole('button', { name: /enter the dashboard/i }));
-    }
+  const renderLayout = () => {
+    render(<AuthProvider initialUser={user}>
+      <TaskProvider><Layout><div>Planner</div></Layout></TaskProvider>
+    </AuthProvider>);
   };
 
   const openDrawer = async () => {
@@ -27,14 +30,14 @@ describe('Small UX enhancements', () => {
   };
 
   it('shows a resize handle on the side drawer (md+ only)', async () => {
-    ensureLoggedIn();
+    renderLayout();
     await openDrawer();
     // We assert the handle exists in DOM; responsiveness is covered by CSS classes.
     expect(screen.getByTestId('drawer-resize-handle')).toBeTruthy();
   });
 
   it('allows copying the invite code with feedback', async () => {
-    ensureLoggedIn();
+    renderLayout();
     // Mock clipboard in JSDOM so the copy action succeeds without throwing
     const originalClipboard = (navigator as any).clipboard;
     (navigator as any).clipboard = {
@@ -49,14 +52,14 @@ describe('Small UX enhancements', () => {
   });
 
   it('exposes Clear All Local Data under Settings card', async () => {
-    ensureLoggedIn();
+    renderLayout();
     const drawer = await openDrawer();
   const settingsSection = within(drawer).getByTestId('drawer-settings');
   expect(within(settingsSection).getByTestId('drawer-clear-data')).toBeTruthy();
   });
 
   it('drawer nav items are wired: Dashboard/Planner/AI/Partner/Settings', async () => {
-    ensureLoggedIn();
+    renderLayout();
     const drawer = await openDrawer();
     fireEvent.click(screen.getByTestId('nav-ai'));
     expect(within(drawer).getByTestId('drawer-ai')).toBeTruthy();
