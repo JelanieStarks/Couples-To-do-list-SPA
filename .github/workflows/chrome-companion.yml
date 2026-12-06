@@ -21,6 +21,12 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: node scripts/build-chrome.mjs
+      - name: Launch packaged planner in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/companion-smoke" playwright@1.56.1 --no-audit --no-fund
+          "$RUNNER_TEMP/companion-smoke/node_modules/.bin/playwright" install chromium
+          cp scripts/check-chrome.cjs "$RUNNER_TEMP/companion-smoke/"
+          node "$RUNNER_TEMP/companion-smoke/check-chrome.cjs"
       - uses: actions/upload-artifact@v4
         with:
           name: Couples2Do-Chrome
