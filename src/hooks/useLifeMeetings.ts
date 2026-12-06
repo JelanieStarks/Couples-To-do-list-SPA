@@ -109,14 +109,10 @@ export const useLifeMeetings = () => {
     setMeetings(next);
     storage.set(cacheKey, next);
     if (cloudReady && navigator.onLine !== false) {
-      try {
-        const saved = await syncMeetingOutbox(user, cloud.meetings.save);
+      void syncMeetingOutbox(user, cloud.meetings.save).then(saved => {
         persist(saved);
         setError(null);
-        return saved.find(item => item.id === pending.id) ?? local;
-      } catch {
-        setError('Saved on this device. Meeting changes are waiting to sync.');
-      }
+      }).catch(() => setError('Saved on this device. Meeting changes are waiting to sync.'));
     }
     return local;
   }, [cacheKey, cloud, cloudReady, persist, user]);
