@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "couples2do",
+  "version": "1.0.20-beta.1",
+  "description": "Plan household tasks and work with Couples2Do Life Meetings from ChatGPT.",
+  "repository": "https://github.com/JelanieStarks/Couples-To-do-list-SPA"
+}

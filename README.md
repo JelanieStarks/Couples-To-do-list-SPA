@@ -7,6 +7,10 @@ with an installable web app and Android package built from the same codebase.
 See [docs/MVP-ARCHITECTURE.md](docs/MVP-ARCHITECTURE.md) for the agreed product
 scope and release gates.
 
+## Beta downloads
+
+See the [1.0.20 Beta 1 release](https://github.com/JelanieStarks/Couples-To-do-list-SPA/releases/tag/v1.0.20-beta.1) for Android, Windows, Chrome, and ChatGPT packages.
+
 ## MVP
 
 - Private email/password accounts

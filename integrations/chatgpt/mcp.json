@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "couples2do": {
+      "type": "streamable-http",
+      "url": "https://qdasqbghmdircokpwlwr.supabase.co/functions/v1/couples-assistant",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth"
+          }
+        }
+      }
+    }
+  }
+}
