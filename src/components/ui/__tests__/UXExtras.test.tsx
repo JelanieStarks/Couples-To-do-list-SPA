@@ -21,17 +21,14 @@ describe('Small UX enhancements', () => {
     }
   };
 
-  const openDrawer = () => {
-    const drawer = screen.getByTestId('side-drawer');
-    if (drawer.getAttribute('data-open') !== 'true') {
-      fireEvent.click(screen.getByTestId('hamburger-btn'));
-    }
-    return screen.getByTestId('side-drawer');
+  const openDrawer = async () => {
+    fireEvent.click(await screen.findByTestId('hamburger-btn'));
+    return screen.findByTestId('side-drawer');
   };
 
-  it('shows a resize handle on the side drawer (md+ only)', () => {
+  it('shows a resize handle on the side drawer (md+ only)', async () => {
     ensureLoggedIn();
-    openDrawer();
+    await openDrawer();
     // We assert the handle exists in DOM; responsiveness is covered by CSS classes.
     expect(screen.getByTestId('drawer-resize-handle')).toBeTruthy();
   });
@@ -51,16 +48,16 @@ describe('Small UX enhancements', () => {
     (navigator as any).clipboard = originalClipboard;
   });
 
-  it('exposes Clear All Local Data under Settings card', () => {
+  it('exposes Clear All Local Data under Settings card', async () => {
     ensureLoggedIn();
-    const drawer = openDrawer();
+    const drawer = await openDrawer();
   const settingsSection = within(drawer).getByTestId('drawer-settings');
   expect(within(settingsSection).getByTestId('drawer-clear-data')).toBeTruthy();
   });
 
-  it('drawer nav items are wired: Dashboard/Planner/AI/Partner/Settings', () => {
+  it('drawer nav items are wired: Dashboard/Planner/AI/Partner/Settings', async () => {
     ensureLoggedIn();
-    const drawer = openDrawer();
+    const drawer = await openDrawer();
     fireEvent.click(screen.getByTestId('nav-ai'));
     expect(within(drawer).getByTestId('drawer-ai')).toBeTruthy();
 

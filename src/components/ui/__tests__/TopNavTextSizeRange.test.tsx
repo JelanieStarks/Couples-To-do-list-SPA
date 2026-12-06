@@ -16,7 +16,7 @@ describe('Drawer Text Size range', () => {
   it('moves slider and updates --font-scale', async () => {
     setup();
     fireEvent.click(screen.getByTestId('hamburger-btn'));
-    const range = screen.getByTestId('drawer-textsize-range') as HTMLInputElement;
+    const range = await screen.findByTestId('drawer-textsize-range') as HTMLInputElement;
     fireEvent.change(range, { target: { value: '1.15' } });
     await waitFor(() => {
       expect(document.documentElement.style.getPropertyValue('--font-scale')).toBe('1.15');

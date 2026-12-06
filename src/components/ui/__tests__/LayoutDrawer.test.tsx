@@ -19,11 +19,11 @@ const setup = () => {
 };
 
 describe('Layout + SideDrawer integration', () => {
-  it('opens drawer with nav items when hamburger clicked', () => {
+  it('opens drawer with nav items when hamburger clicked', async () => {
     setup();
     const btn = screen.getByTestId('hamburger-btn');
     fireEvent.click(btn);
-    const drawer = screen.getByTestId('side-drawer');
+    const drawer = await screen.findByTestId('side-drawer');
     expect(drawer).toBeTruthy();
     const navList = screen.getByTestId('nav-list');
     expect(navList.querySelectorAll('li').length >= 5).toBe(true);

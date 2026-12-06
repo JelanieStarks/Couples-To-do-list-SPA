@@ -13,10 +13,10 @@ describe('SideDrawer navigation', () => {
     </Layout>
   );
 
-  it('opens when hamburger clicked and shows neon buttons (AI/Partner/Settings)', () => {
+  it('opens when hamburger clicked and shows neon buttons (AI/Partner/Settings)', async () => {
     setup();
     fireEvent.click(screen.getByTestId('hamburger-btn'));
-    const drawer = screen.getByTestId('side-drawer');
+    const drawer = await screen.findByTestId('side-drawer');
     expect(drawer).toBeTruthy();
     // Primary nav buttons exist in drawer
     expect(screen.getByTestId('nav-ai')).toBeTruthy();
@@ -24,19 +24,19 @@ describe('SideDrawer navigation', () => {
     expect(screen.getByTestId('nav-settings')).toBeTruthy();
   });
 
-  it('shows a card when a nav button is clicked', () => {
+  it('shows a card when a nav button is clicked', async () => {
     setup();
     fireEvent.click(screen.getByTestId('hamburger-btn'));
-    fireEvent.click(screen.getByTestId('nav-ai'));
+    fireEvent.click(await screen.findByTestId('nav-ai'));
     const aiSection = screen.getByTestId('drawer-ai');
     expect(aiSection).toBeTruthy();
   expect(within(aiSection).getByText(/AI Task Import/i)).toBeTruthy();
   });
 
-  it('shows partner and settings cards as expected', () => {
+  it('shows partner and settings cards as expected', async () => {
     setup();
     fireEvent.click(screen.getByTestId('hamburger-btn'));
-    fireEvent.click(screen.getByTestId('nav-partner'));
+    fireEvent.click(await screen.findByTestId('nav-partner'));
     expect(within(screen.getByTestId('drawer-partner')).getByText(/Partner & Colors/i)).toBeTruthy();
     fireEvent.click(screen.getByTestId('nav-settings'));
     expect(within(screen.getByTestId('drawer-settings')).getByTestId('drawer-clear-data')).toBeTruthy();
