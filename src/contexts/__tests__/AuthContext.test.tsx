@@ -6,6 +6,7 @@ import { getSupabaseClient, isSupabaseAuthEnabled } from '../../utils/supabaseCl
 
 vi.mock('../../utils/supabaseClient', () => ({
   getSupabaseClient: vi.fn(),
+  getSupabaseEnv: () => ({ url: 'https://offline-test.supabase.co', publishableKey: 'test-public-key' }),
   isSupabaseAuthEnabled: vi.fn(),
 }));
 
