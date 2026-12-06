@@ -42,7 +42,7 @@ describe('SideDrawer updates', () => {
   it('shows in-app update buttons after checking', async () => {
     setup();
     fireEvent.click(screen.getByTestId('hamburger-btn'));
-    fireEvent.click(screen.getByTestId('nav-settings'));
+    fireEvent.click(await screen.findByTestId('nav-settings'));
 
     fireEvent.click(screen.getByTestId('drawer-check-updates'));
 

@@ -16,7 +16,7 @@ describe('Drawer Text Size buttons', () => {
   it('changes font scale when pressing size buttons', async () => {
     setup();
     fireEvent.click(screen.getByTestId('hamburger-btn'));
-    const btn = screen.getByTestId('drawer-textsize-XL');
+    const btn = await screen.findByTestId('drawer-textsize-XL');
     fireEvent.click(btn);
     await waitFor(() => {
       expect(document.documentElement.style.getPropertyValue('--font-scale')).toBe('1.2');

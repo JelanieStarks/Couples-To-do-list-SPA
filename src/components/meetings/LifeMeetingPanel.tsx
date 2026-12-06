@@ -50,12 +50,12 @@ interface DraftBackup {
   base: LifeMeeting | null;
 }
 
-export const LifeMeetingPanel: React.FC = () => {
+export const LifeMeetingPanel: React.FC<{ initiallyOpen?: boolean }> = ({ initiallyOpen = false }) => {
   const { user, partner } = useAuth();
   const { createTask, tasks } = useTask();
   const converting = useRef(new Set<string>());
   const { meetings, isLoading, error, createMeeting, saveMeeting, remoteEnabled } = useLifeMeetings();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(initiallyOpen);
   const [draft, setDraft] = useState<LifeMeeting | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);

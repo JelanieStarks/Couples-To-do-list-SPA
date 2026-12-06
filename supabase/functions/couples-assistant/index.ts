@@ -82,14 +82,25 @@ Deno.serve(pipeline([withOAuthProtectedResource(), withSupabase({ auth: 'user' }
     });
 
     server.registerTool('list_meetings', {
-      description: 'List Life Meetings to find notes to summarize, goals to review or follow-up tasks to propose. Pages contain up to 10 meetings.',
+      description: 'List Life Meeting titles and dates to find a meeting. Fetch its contents with get_meeting only if the user needs them. Pages contain up to 10 meetings.',
       inputSchema: page, annotations: read,
     }, async ({ offset }) => {
       const { household } = await account();
       const { data, error } = await supabase.from('life_meetings')
-        .select('id,title,meeting_date,status,check_in,gratitude,agenda,decisions,action_items,goals,notes,sync_revision')
+        .select('id,title,meeting_date,status,sync_revision')
         .eq('household_id', household).order('meeting_date', { ascending: false }).order('id').range(offset, offset + 9);
       if (error) throw error;
+      return asText(data);
+    });
+    server.registerTool('get_meeting', {
+      description: 'Read a single household Life Meeting for a summary, goals or follow-up tasks. Use its ID from list_meetings.',
+      inputSchema: z.object({ id: z.uuid() }), annotations: read,
+    }, async ({ id }) => {
+      const { household } = await account();
+      const { data, error } = await supabase.from('life_meetings')
+        .select('id,title,meeting_date,status,check_in,gratitude,agenda,decisions,action_items,goals,notes,sync_revision')
+        .eq('household_id', household).eq('id', id).single();
+      if (error) throw new Error('Meeting is unavailable.');
       return asText(data);
     });
     server.registerTool('save_meeting_note', {

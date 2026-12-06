@@ -1,7 +1,7 @@
 name: Build Couples2Do Chrome companion
 on:
   push:
-    branches: [feature/chrome-chatgpt, main]
+    branches: [feature/chrome-chatgpt, feature/lightweight-companions, main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Verify social identity callback
+        run: npm test -- src/data/__tests__/socialIdentity.test.ts --reporter=dot
+        timeout-minutes: 1
+      - name: Run application tests
+        run: npm test -- --reporter=dot
+        timeout-minutes: 3
       - run: node scripts/build-chrome.mjs
       - name: Launch packaged planner in Chromium
         run: |

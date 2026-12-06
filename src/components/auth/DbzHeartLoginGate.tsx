@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Heart, LockKeyhole, Users } from 'lucide-react';
+import { canUseSocialSignIn, socialProviders, startSocialSignIn, type SocialProvider } from '../../data/socialSignIn';
+import { getSupabaseClient } from '../../utils/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
 
 type FormMode = 'sign-in' | 'sign-up';
@@ -15,6 +17,22 @@ export const DbzHeartLoginGate: React.FC = () => {
     signUp,
     resetPassword,
   } = useAuth();
+  const [socialBusy, setSocialBusy] = useState(false);
+  const [socialError, setSocialError] = useState('');
+  async function continueWith(provider: SocialProvider) {
+    const client = getSupabaseClient();
+    if (!client || socialBusy) return;
+    clearAuthFeedback();
+    setSocialError('');
+    setSocialBusy(true);
+    try {
+      await startSocialSignIn(client, provider);
+    } catch (error) {
+      setSocialError(error instanceof Error ? error.message : 'Could not open provider sign-in.');
+    } finally {
+      setSocialBusy(false);
+    }
+  }
   const [formMode, setFormMode] = useState<FormMode>('sign-in');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
@@ -191,7 +209,7 @@ export const DbzHeartLoginGate: React.FC = () => {
 
             <button
               type="submit"
-              disabled={isSubmitting || !canSubmit}
+              disabled={socialBusy || isSubmitting || !canSubmit}
               className="neon-action-button w-full !text-sm md:!text-base !py-4 !rounded-2xl"
               data-size="lg"
             >
@@ -208,6 +226,16 @@ export const DbzHeartLoginGate: React.FC = () => {
               )}
             </button>
           </form>
+          {authMode === 'supabase' && canUseSocialSignIn() && (
+            <div className="mt-5 grid gap-2">
+              {socialProviders.map(provider => <button key={provider.id} type="button"
+                className="neon-action-button" data-variant="outline"
+                disabled={socialBusy || isSubmitting} onClick={() => void continueWith(provider.id)}>
+                Continue with {provider.label}
+              </button>)}
+              {socialError && <p role="alert" className="text-rose-200">{socialError}</p>}
+            </div>
+          )}
 
           <div className="mt-8 rounded-xl border border-slate-700 bg-slate-900/45 p-4 flex gap-3">
             {authMode === 'supabase'

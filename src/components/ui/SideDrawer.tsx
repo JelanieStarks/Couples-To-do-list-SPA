@@ -16,6 +16,7 @@ import { AIImport } from '../tasks/AIImport';
 import { STORAGE_KEYS, storage } from '../../utils';
 import { emitSettingsEvent } from '../../utils/settings';
 import { AppUpdatesPanel } from './AppUpdatesPanel';
+import { LinkedSignInMethods } from '../auth/LinkedSignInMethods';
 
 const readSettings = () => {
   try {
@@ -385,6 +386,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
                   </div>
                 </div>
 
+                {authMode === 'supabase' && user && <LinkedSignInMethods key={user.id} />}
                 <AppUpdatesPanel />
 
                 <div className="neon-hype-panel rainbow-crunch-border p-4 space-y-3">

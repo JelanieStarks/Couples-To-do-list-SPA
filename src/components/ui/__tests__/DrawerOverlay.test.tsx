@@ -38,7 +38,7 @@ describe('Drawer overlay and sections', () => {
     expect(root.className).toMatch(/pointer-events-none/);
   });
 
-  it('renders Export & Partner sections when open', () => {
+  it('renders Export & Partner sections when open', async () => {
     render(
       <AuthProvider>
         <TaskProvider>
@@ -52,7 +52,7 @@ describe('Drawer overlay and sections', () => {
     fireEvent.click(screen.getByTestId('hamburger-btn'));
 
     // Export
-    expect(screen.getByTestId('drawer-export')).toBeTruthy();
+    expect(await screen.findByTestId('drawer-export')).toBeTruthy();
     // Partner area
     expect(screen.getByTestId('drawer-partner')).toBeTruthy();
   });
