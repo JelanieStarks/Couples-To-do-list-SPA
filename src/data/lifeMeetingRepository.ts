@@ -65,13 +65,16 @@ export const fetchLifeMeetings = async (
   client: SupabaseClient,
   householdId: string,
 ): Promise<LifeMeeting[]> => {
-  const { data, error } = await client
-    .from(TABLE)
-    .select(COLUMNS)
-    .eq('household_id', householdId)
-    .order('meeting_date', { ascending: false });
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as LifeMeetingRow[]).map(fromRow);
+  const meetings: LifeMeeting[] = [];
+  for (let offset = 0; ; offset += 200) {
+    const { data, error } = await client.from(TABLE).select(COLUMNS)
+      .eq('household_id', householdId)
+      .order('meeting_date', { ascending: false }).order('id')
+      .range(offset, offset + 199);
+    if (error) throw new Error(error.message);
+    meetings.push(...((data ?? []) as LifeMeetingRow[]).map(fromRow));
+    if (!data || data.length < 200) return meetings;
+  }
 };
 
 export const upsertLifeMeeting = async (

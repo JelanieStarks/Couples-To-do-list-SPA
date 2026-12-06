@@ -1,53 +1,48 @@
-const CACHE_NAME = 'couples-to-do-brand-v2';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon-16.png', './favicon-32.png', './apple-touch-icon.png', './icon-maskable-512.png'];
+const scope = self.registration.scope;
+const prefix = 'couples-shell:' + scope + ':';
+const index = new URL('index.html', scope).href;
+let cacheName;
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+async function currentCache() {
+  if (cacheName) return cacheName;
+  const names = await caches.keys();
+  cacheName = names.filter(name => name.startsWith(prefix)).at(-1);
+  return cacheName;
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const response = await fetch(new URL('offline-shell.json', scope), { cache: 'reload' });
+    if (!response.ok) throw new Error('Offline planner files are unavailable.');
+    const { version, files } = await response.json();
+    const next = prefix + version;
+    const cache = await caches.open(next);
+    await cache.addAll([index, ...files.map(file => new URL(file, scope).href)]);
+    cacheName = next;
+  })());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const current = await currentCache();
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== current)
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return response;
-        })
-        .catch(() => caches.match('./index.html')),
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    }),
-  );
+  if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
+  event.respondWith((async () => {
+    const name = await currentCache();
+    if (!name) return fetch(request);
+    const cache = await caches.open(name);
+    if (request.mode === 'navigate') {
+      try { return await fetch(request); }
+      catch { return (await cache.match(index)) ?? Response.error(); }
+    }
+    return (await cache.match(request)) ?? fetch(request);
+  })());
 });
-

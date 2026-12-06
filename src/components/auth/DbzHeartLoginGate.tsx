@@ -9,6 +9,9 @@ type FormMode = 'sign-in' | 'sign-up';
 export const DbzHeartLoginGate: React.FC = () => {
   const {
     authMode,
+    offlineAvailable,
+    openOfflineWorkspace,
+    reauthRequired,
     authError,
     authNotice,
     clearAuthFeedback,
@@ -226,6 +229,9 @@ export const DbzHeartLoginGate: React.FC = () => {
               )}
             </button>
           </form>
+          {reauthRequired && <p role="status" className="mt-4 text-sm">Sign in to sync the workspace saved on this device.</p>}
+          {offlineAvailable && <button type="button" className="neon-action-button mt-4" data-variant="outline"
+            onClick={openOfflineWorkspace}>Open saved workspace</button>}
           {authMode === 'supabase' && canUseSocialSignIn() && (
             <div className="mt-5 grid gap-2">
               {socialProviders.map(provider => <button key={provider.id} type="button"
