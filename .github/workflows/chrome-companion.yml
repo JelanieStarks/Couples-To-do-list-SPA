@@ -21,7 +21,12 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
-      - run: npm test -- --reporter=dot
+      - name: Verify social identity callback
+        run: npm test -- src/data/__tests__/socialIdentity.test.ts --reporter=dot
+        timeout-minutes: 1
+      - name: Run application tests
+        run: npm test -- --reporter=dot
+        timeout-minutes: 3
       - run: node scripts/build-chrome.mjs
       - name: Launch packaged planner in Chromium
         run: |
