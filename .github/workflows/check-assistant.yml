@@ -21,4 +21,4 @@ jobs:
           grep -iq '^www-authenticate:.*resource_metadata' headers
       - name: Check OAuth server availability
         run: |
-          curl -fsS "${PROJECT_URL%/}/auth/v1/.well-known/oauth-authorization-server" | jq -e '.authorization_endpoint and .token_endpoint'
+          curl -fsS "${PROJECT_URL%/}/.well-known/oauth-authorization-server/auth/v1" | jq -e '.authorization_endpoint and .token_endpoint'
