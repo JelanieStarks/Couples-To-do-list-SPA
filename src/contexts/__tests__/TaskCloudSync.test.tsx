@@ -14,15 +14,15 @@ vi.mock('../AuthContext', async () => {
 vi.mock('../../utils/supabaseClient', () => ({ getSupabaseClient: () => ({}), isSupabaseSyncEnabled: () => true }));
 vi.mock('../../sync/workspaceCloud', () => ({ createWorkspaceCloud: () => ({
   tasks: {
-  async fetchTasks() { return structuredClone(cloud.tasks); }
+  async fetchTasks() { return structuredClone(cloud.tasks); },
   async mergeAndUpload(local: Task[]) {
     cloud.calls++;
     if (cloud.fail) throw new Error('Network interrupted');
     const merged = new Map([...cloud.tasks, ...local].map(task => [task.id, task]));
     cloud.tasks = [...merged.values()];
     return structuredClone(cloud.tasks);
-  }
-  subscribe(receiver: (tasks: Task[]) => void) { cloud.receivers.add(receiver); return () => cloud.receivers.delete(receiver); }
+  },
+  subscribe(receiver: (tasks: Task[]) => void) { cloud.receivers.add(receiver); return () => cloud.receivers.delete(receiver); },
   }, appendVersions: async () => {}, meetings: { save: async (meeting: unknown) => meeting },
 }) }));
 
