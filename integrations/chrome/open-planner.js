@@ -1,4 +1,4 @@
 /* global chrome */
 chrome.action.onClicked.addListener(() => chrome.tabs.create({
-  url: chrome.runtime.getURL('index.html'),
+  url: chrome.runtime.getURL('index.html?view=today'),
 }));

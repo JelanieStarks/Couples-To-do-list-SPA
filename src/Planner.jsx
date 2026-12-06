@@ -1,0 +1,64 @@
+import { lazy, Suspense, useState } from 'react';
+import { TaskProvider } from './contexts/TaskContext';
+import { Layout } from './components/ui/Layout';
+import { TaskForm } from './components/tasks/TaskForm';
+import { RoutineBlock } from './components/tasks/RoutineBlock';
+import { TodaysTasks } from './components/tasks/TodaysTasks';
+
+const LifeMeetingPanel = lazy(() => import('./components/meetings/LifeMeetingPanel')
+  .then(module => ({ default: module.LifeMeetingPanel })));
+const TurboWeekTracker = lazy(() => import('./components/calendar/TurboWeekTracker')
+  .then(module => ({ default: module.TurboWeekTracker })));
+
+const sections = [
+  { id: 'today', label: 'Today' },
+  { id: 'meetings', label: 'Life Meetings' },
+  { id: 'week', label: 'Week' },
+];
+
+function PlannerContent({ compact }) {
+  const [active, setActive] = useState('today');
+  const [visited, setVisited] = useState({ today: true });
+
+  function openSection(id) {
+    setVisited(previous => ({ ...previous, [id]: true }));
+    setActive(id);
+  }
+
+  const loading = <p role="status">Loading…</p>;
+  const taskForm = <div className="max-w-3xl mx-auto"><TaskForm /></div>;
+  const dailyTasks = <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+    {compact && <div className="lg:col-start-2 lg:row-start-1"><TodaysTasks /></div>}
+    <RoutineBlock />
+    {!compact && <TodaysTasks />}
+  </div>;
+
+  return <Layout onGoToSection={compact ? key => openSection(key === 'planner' ? 'week' : 'today') : undefined}>
+    <div className="space-y-6">
+      {compact && <nav aria-label="Planner views" className="flex flex-wrap gap-2">
+        {sections.map(({ id, label }) => <button key={id} type="button"
+          aria-pressed={active === id} onClick={() => openSection(id)}
+          className="min-h-11 rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium aria-pressed:bg-indigo-600">
+          {label}
+        </button>)}
+      </nav>}
+      <div hidden={compact && active !== 'today'} className="space-y-6">
+        {taskForm}
+        {compact && dailyTasks}
+      </div>
+      {(!compact || visited.meetings) &&
+        <div hidden={compact && active !== 'meetings'}>
+          <Suspense fallback={loading}><LifeMeetingPanel initiallyOpen={compact} /></Suspense>
+        </div>}
+      {!compact && dailyTasks}
+      {(!compact || visited.week) &&
+        <div hidden={compact && active !== 'week'}>
+          <Suspense fallback={loading}><TurboWeekTracker /></Suspense>
+        </div>}
+    </div>
+  </Layout>;
+}
+
+export default function Planner({ compact }) {
+  return <TaskProvider><PlannerContent compact={compact} /></TaskProvider>;
+}

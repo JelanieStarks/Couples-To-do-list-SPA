@@ -1,19 +1,22 @@
-import React, { useRef, useState } from 'react';
+import React, { lazy, Suspense, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { LogOut, Users, Menu } from 'lucide-react';
-import { SideDrawer } from './SideDrawer';
 import { useTask } from '../../contexts/TaskContext';
 import appLogo from '../../assets/HeartICON.png';
 
+const SideDrawer = lazy(() => import('./SideDrawer').then(module => ({ default: module.SideDrawer })));
+
 interface LayoutProps {
   children: React.ReactNode;
+  onGoToSection?: (key: 'dashboard' | 'planner') => void;
 }
 
 // ?? Main Layout - Your digital home base with style
-export const Layout: React.FC<LayoutProps> = ({ children }) => {
+export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
   const { user, partner, logout, magicLinkNotice } = useAuth();
   const { saveAndSync, peerSync, supabaseStatus = { enabled: false, hasClient: false, householdId: null } } = useTask();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerVisited, setDrawerVisited] = useState(false);
 
   const mainRef = useRef<HTMLDivElement | null>(null);
   const scrollToMain = () => mainRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -37,7 +40,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     } catch {}
   };
 
-  const toggleDrawer = () => setDrawerOpen(o => !o);
+  const toggleDrawer = () => {
+    setDrawerVisited(true);
+    setDrawerOpen(open => !open);
+  };
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [syncOk, setSyncOk] = useState(false);
@@ -204,15 +210,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           </div>
         </div>
       </div>
-  <SideDrawer
-    open={drawerOpen}
-    onClose={() => setDrawerOpen(false)}
-    variant="drawer"
-    onGoToSection={(k) => {
-      // Smooth scroll to main sections (top of main for dashboard; bottom for planner hint)
-      scrollToMain();
-    }}
-  />
+      {drawerVisited && <Suspense fallback={drawerOpen ? <p role="status">Opening menu…</p> : null}>
+        <SideDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} variant="drawer"
+          onGoToSection={key => {
+            onGoToSection?.(key);
+            scrollToMain();
+          }}
+        />
+      </Suspense>}
     </div>
   );
 };

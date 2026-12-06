@@ -1,7 +1,7 @@
 name: Build Couples2Do Chrome companion
 on:
   push:
-    branches: [feature/chrome-chatgpt, main]
+    branches: [feature/chrome-chatgpt, feature/lightweight-companions, main]
   workflow_dispatch:
 permissions:
   contents: read
