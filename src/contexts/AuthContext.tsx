@@ -158,6 +158,7 @@ export const AuthProvider: React.FC<{
         isLoading: false,
       });
       setAuthError(null);
+      return true;
     } catch (error) {
       setCloudReady(false);
       setAuthError((error as Error).message);
@@ -361,8 +362,7 @@ export const AuthProvider: React.FC<{
       const { data, error } = await supabase.auth.getSession();
       if (!error && data.session?.user.id === authState.user?.id) {
         if (cloudReady) return 'ready';
-        await hydrateSession(data.session);
-        return 'restored';
+        return await hydrateSession(data.session) ? 'restored' : 'offline';
       }
       if (error && ![400, 401, 403].includes(error.status ?? 0) && error.name !== 'AuthSessionMissingError') return 'offline';
       localOwner.current = authState.user?.id ?? null;

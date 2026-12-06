@@ -19,8 +19,8 @@ export default defineConfig(({ command }) => ({
     generateBundle(_, bundle) {
       const files = Object.keys(bundle).filter(file => /\.(js|css|png|woff2)$/.test(file)).sort();
       const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
-      this.emitFile({ type: 'asset', fileName: 'offline-shell.json',
-        source: JSON.stringify({ version, files }) });
+      this.emitFile({ type: 'asset', fileName: 'offline-shell.js',
+        source: 'self.couplesShell = ' + JSON.stringify({ version, files }) + ';' });
     },
   }],
   resolve: {
