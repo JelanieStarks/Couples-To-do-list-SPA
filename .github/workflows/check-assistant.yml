@@ -1,0 +1,24 @@
+name: Check deployed ChatGPT companion
+on:
+  push:
+    branches: [feature/chrome-chatgpt]
+    paths: ['supabase/functions/couples-assistant/**', '.github/workflows/check-assistant.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_URL: ${{ secrets.VITE_SUPABASE_URL }}
+    steps:
+      - name: Verify discovery and anonymous access boundary
+        run: |
+          set -eu
+          endpoint="${PROJECT_URL%/}/functions/v1/couples-assistant"
+          curl -fsS "$endpoint/oauth-protected-resource" | jq -e '.resource and (.authorization_servers | length > 0)'
+          code=$(curl -sS -D headers -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$endpoint")
+          test "$code" = 401
+          grep -iq '^www-authenticate:.*resource_metadata' headers
+      - name: Check OAuth server availability
+        run: |
+          curl -fsS "${PROJECT_URL%/}/auth/v1/.well-known/oauth-authorization-server" | jq -e '.authorization_endpoint and .token_endpoint'
