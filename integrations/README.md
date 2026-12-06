@@ -12,6 +12,16 @@ Use your existing Couples2Do account on each PC. Tasks and Life Meeting notes us
 
 For a local build, install Node 22+, run `npm ci`, set the public web variables in .env.local as described in docs/SUPABASE-SETUP.md, including both auth and sync flags, and run `node scripts/build-chrome.mjs`. Load dist-chrome.
 
+## Social sign-in and sharing
+
+Google, Microsoft and Apple use Supabase Auth for identity only. The Chrome build uses its identity permission to return from provider sign-in. Calendar and mail sharing are separate from login and require zero calendar or mailbox access.
+
+- In Supabase Auth, configure Google, Azure (Microsoft), and Apple with their provider credentials. Register the project’s `https://PROJECT.supabase.co/auth/v1/callback` URL with each provider. For Microsoft personal and work accounts, configure the app registration for both account types and use the common tenant. For Apple web sign-in, configure the Services ID and rotate the expiring client secret in Supabase.
+- Allow the exact hosted web return URL ending in `?social=callback` in Supabase URL Configuration. For Chrome, allow `https://EXTENSION_ID.chromiumapp.org/oauth` for the installation being tested. Use the published extension ID for a distributed build. Keep all provider secrets in Supabase.
+- On an account already in Couples2Do, verify the sign-in email before switching providers. When Apple uses Hide My Email, the relay address can differ from the existing account email. Use the original sign-in method to access that household.
+- Open **Share tasks**, select dated tasks, and download the calendar file. Import it into Google Calendar or Outlook and choose the destination calendar. Imports are one-time events. Undated tasks remain available for email sharing.
+- Enter your partner’s email, select the tasks, and preview the draft. **Open email draft** sends the text to your email composer, where you can review and send. Use **Copy draft** if no mail app is configured or the draft is long. The partner address is entered when needed and does not require access to contacts.
+
 ## ChatGPT
 
 This companion is a remote MCP app. It uses the signed-in person's Supabase session and household database policies. The model in ChatGPT handles summaries, planning and task extraction.

@@ -5,6 +5,7 @@ import { TaskForm } from './components/tasks/TaskForm';
 import { RoutineBlock } from './components/tasks/RoutineBlock';
 import { TodaysTasks } from './components/tasks/TodaysTasks';
 
+const ShareTasks = lazy(() => import('./components/tasks/ShareTasks'));
 const LifeMeetingPanel = lazy(() => import('./components/meetings/LifeMeetingPanel')
   .then(module => ({ default: module.LifeMeetingPanel })));
 const TurboWeekTracker = lazy(() => import('./components/calendar/TurboWeekTracker')
@@ -17,6 +18,8 @@ const sections = [
 ];
 
 function PlannerContent({ compact }) {
+  const [sharing, setSharing] = useState(false);
+  const [visitedSharing, setVisitedSharing] = useState(false);
   const [active, setActive] = useState('today');
   const [visited, setVisited] = useState({ today: true });
 
@@ -44,6 +47,13 @@ function PlannerContent({ compact }) {
       </nav>}
       <div hidden={compact && active !== 'today'} className="space-y-6">
         {taskForm}
+        <button type="button" className="neon-action-button" data-variant="outline" aria-expanded={sharing}
+          onClick={() => { setVisitedSharing(true); setSharing(open => !open); }}>
+          Share tasks
+        </button>
+        {visitedSharing && <div hidden={!sharing}>
+          <Suspense fallback={loading}><ShareTasks /></Suspense>
+        </div>}
         {compact && dailyTasks}
       </div>
       {(!compact || visited.meetings) &&

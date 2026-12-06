@@ -20,6 +20,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test -- --reporter=dot
       - run: node scripts/build-chrome.mjs
       - name: Launch packaged planner in Chromium
         run: |

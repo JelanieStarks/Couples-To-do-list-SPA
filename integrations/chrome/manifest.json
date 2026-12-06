@@ -11,5 +11,8 @@
   },
   "icons": {
     "192": "icon-192.png"
-  }
+  },
+  "permissions": [
+    "identity"
+  ]
 }

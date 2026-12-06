@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { finishSocialSignIn } from '../data/socialSignIn';
 import type { Session } from '@supabase/supabase-js';
 import type { User, AuthState } from '../types';
 import { storage, STORAGE_KEYS, generateId, generateInviteCode } from '../utils';
@@ -127,7 +128,14 @@ export const AuthProvider: React.FC<{
     if (initialUser || authMode === 'demo' || !supabase) return;
     let active = true;
 
-    void supabase.auth.getSession().then(({ data, error }) => {
+    const callback = finishSocialSignIn(supabase);
+    if (callback) {
+      void callback.catch(error => {
+        if (!active) return;
+        setAuthError((error as Error).message);
+        setAuthState(previous => ({ ...previous, isLoading: false }));
+      });
+    } else void supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) {
         setAuthError(error.message);
