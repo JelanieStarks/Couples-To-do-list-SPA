@@ -116,7 +116,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test -- --reporter=dot
+      - name: Verify the app shell and drawer in isolation
+        run: npm test -- src/components/ui/__tests__/UXExtras.test.tsx --maxWorkers=1 --minWorkers=1 --reporter=dot
+        timeout-minutes: 2
+      - name: Run remaining application tests
+        run: npm test -- --exclude src/components/ui/__tests__/UXExtras.test.tsx --maxWorkers=2 --minWorkers=1 --reporter=dot
         timeout-minutes: 3
       - run: node scripts/build-chrome.mjs
       - name: Launch the Chrome extension
