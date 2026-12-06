@@ -7,14 +7,14 @@ const AssistantConsent = lazy(() => import('./components/auth/AssistantConsent')
   .then(module => ({ default: module.AssistantConsent })));
 
 function AppContent() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, reauthRequired } = useAuth();
   const params = new URLSearchParams(location.search);
   const authorizationId = params.get('authorization_id');
   const workspace = authorizationId
     ? <AssistantConsent id={authorizationId} />
     : <Planner compact={params.get('view') === 'today'} />;
 
-  if (!isLoading && isAuthenticated) {
+  if (!isLoading && isAuthenticated && !reauthRequired) {
     return <Suspense fallback={<p role="status" className="p-6">Opening Couples2Do…</p>}>
       {workspace}
     </Suspense>;

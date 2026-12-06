@@ -3,14 +3,15 @@
  * What: manage routine blocks per family member.
  * How: stores routines in localStorage and exposes helpers for UI.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Routine, RoutineBlock, User } from '../types';
 import { storage, STORAGE_KEYS, generateId } from '../utils';
 import { createDefaultRoutineBlocks, normalizeRoutineBlocks } from '../utils/routine';
 import { useAuth } from '../contexts/AuthContext';
-import { deriveRoomId } from '../config';
-import { isSupabaseRoutineSyncEnabled } from '../utils/supabaseClient';
-import { RoutineSync } from '../sync/routineSync';
+import { isSupabaseSyncEnabled } from '../utils/supabaseClient';
+import { workspaceKey, writeWorkspace } from '../data/deviceWorkspace';
+import { recordWorkspaceVersion, syncWorkspaceVersions } from '../data/workspaceVersions';
+import { createWorkspaceCloud } from '../sync/workspaceCloud';
 
 const createRoutine = (owner: User): Routine => {
   const now = new Date().toISOString();
@@ -25,12 +26,11 @@ const createRoutine = (owner: User): Routine => {
 };
 
 export const useRoutines = () => {
-  const { user, partner } = useAuth();
-  const roomId = useMemo(() => deriveRoomId(user?.id, partner?.id), [user?.id, partner?.id]);
-  const supabaseSyncEnabled = useMemo(() => isSupabaseRoutineSyncEnabled(), []);
-  const routineSyncRef = useRef<RoutineSync | null>(null);
+  const { user, partner, cloudReady } = useAuth();
+  const key = workspaceKey(STORAGE_KEYS.ROUTINES, user);
+  const cloud = useMemo(() => user && isSupabaseSyncEnabled() ? createWorkspaceCloud(user) : null, [user]);
   const [routines, setRoutines] = useState<Record<string, Routine>>(() => {
-    return storage.get<Record<string, Routine>>(STORAGE_KEYS.ROUTINES) || {};
+    return storage.get<Record<string, Routine>>(key) || {};
   });
 
   const members = useMemo(() => {
@@ -51,49 +51,31 @@ export const useRoutines = () => {
   }, [members]);
 
   useEffect(() => {
-    if (!supabaseSyncEnabled || !roomId) return;
-    const sync = new RoutineSync(roomId);
-    routineSyncRef.current = sync;
+    if (!cloud || !cloudReady) return;
     let active = true;
-
-    const mergeRows = (rows: { id: string; owner_id: string; updated_at?: string; blocks: RoutineBlock[] }[]) => {
-      if (!active) return;
-      setRoutines(prev => {
-        const next = { ...prev };
-        rows.forEach(row => {
-          const existing = next[row.owner_id];
-          const incomingUpdated = row.updated_at ? new Date(row.updated_at).getTime() : 0;
-          const currentUpdated = existing?.updatedAt ? new Date(existing.updatedAt).getTime() : 0;
-          if (incomingUpdated < currentUpdated) return;
-          const ownerName = members.find(member => member.id === row.owner_id)?.name || existing?.ownerName || 'Family';
-          next[row.owner_id] = {
-            id: row.id,
-            ownerId: row.owner_id,
-            ownerName,
-            blocks: row.blocks || [],
-            createdAt: existing?.createdAt || row.updated_at || new Date().toISOString(),
-            updatedAt: row.updated_at || new Date().toISOString(),
-          };
+    const refresh = async () => {
+      if (navigator.onLine === false) return;
+      try {
+        const remote = await cloud.listRoutines();
+        if (!active) return;
+        setRoutines(previous => {
+          const next = { ...previous };
+          for (const routine of remote) {
+            const local = next[routine.ownerId];
+            if (!local || routine.updatedAt > local.updatedAt) next[routine.ownerId] = routine;
+          }
+          return next;
         });
-        return next;
-      });
+      } catch { /* Keep cached routines available until the next sync. */ }
     };
-
-    void sync.fetchRoutines().then(mergeRows);
-    const unsubscribe = sync.subscribe(mergeRows);
-
-    return () => {
-      active = false;
-      unsubscribe();
-      if (routineSyncRef.current === sync) {
-        routineSyncRef.current = null;
-      }
-    };
-  }, [supabaseSyncEnabled, roomId, members]);
+    void refresh();
+    window.addEventListener('couples:workspace-synced', refresh);
+    return () => { active = false; window.removeEventListener('couples:workspace-synced', refresh); };
+  }, [cloud, cloudReady]);
 
   useEffect(() => {
-    storage.set(STORAGE_KEYS.ROUTINES, routines);
-  }, [routines]);
+    storage.set(key, routines);
+  }, [key, routines]);
 
   const getRoutine = (ownerId: string): Routine | null => routines[ownerId] ?? null;
 
@@ -111,13 +93,17 @@ export const useRoutines = () => {
       createdAt: routines[owner.id]?.createdAt ?? now,
       updatedAt: now,
     };
-    setRoutines(prev => ({
-      ...prev,
-      [owner.id]: nextRoutine,
-    }));
-    if (supabaseSyncEnabled && routineSyncRef.current) {
-      void routineSyncRef.current.upsertRoutine(nextRoutine, roomId ?? null);
+    try {
+      if (user && cloud) recordWorkspaceVersion(user, 'routine', nextRoutine);
+      writeWorkspace(key, { ...routines, [owner.id]: nextRoutine });
+    } catch {
+      return { ok: false, error: 'Could not save the routine on this device.' } as const;
     }
+    setRoutines(prev => ({ ...prev, [owner.id]: nextRoutine }));
+    if (user && cloud && cloudReady && navigator.onLine !== false) {
+      void syncWorkspaceVersions(user, cloud.appendVersions).catch(() => {});
+    }
+
     return normalized;
   };
 

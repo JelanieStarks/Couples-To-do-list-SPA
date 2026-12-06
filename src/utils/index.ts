@@ -40,7 +40,8 @@ export const storage = {
 
   // Clear all app data - Nuclear option, use with caution
   clearAll: (): void => {
-    Object.values(STORAGE_KEYS).forEach(key => {
+    const offlineKeys = Object.keys(localStorage).filter(key => key.startsWith('couples-workspace:'));
+    [...Object.values(STORAGE_KEYS), ...offlineKeys].forEach(key => {
       localStorage.removeItem(key);
     });
   }

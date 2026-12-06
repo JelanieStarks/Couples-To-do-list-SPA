@@ -52,6 +52,13 @@ export const getSupabaseClient = (): SupabaseClient | null => {
   const publicKey = getSupabasePublicKey();
   if (!url || !publicKey) return null;
   supabase = createClient(url, publicKey, {
+    global: {
+      fetch: (input, init) => {
+        const timeout = AbortSignal.timeout(12000);
+        const signal = init?.signal ?? (typeof Request !== 'undefined' && input instanceof Request ? input.signal : undefined);
+        return fetch(input, { ...init, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+      },
+    },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

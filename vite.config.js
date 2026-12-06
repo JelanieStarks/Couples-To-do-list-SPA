@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import inject from '@rollup/plugin-inject';
 import path from 'path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -11,7 +12,17 @@ const resolve = (p) => path.resolve(__dirname, p);
 export default defineConfig(({ command }) => ({
   // Use relative base for production so Electron can load assets from file://
   base: command === 'build' ? './' : '/',
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'offline-app-shell',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const files = Object.keys(bundle).filter(file => /\.(js|css|png|woff2)$/.test(file)).sort();
+      const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
+      this.emitFile({ type: 'asset', fileName: 'offline-shell.js',
+        source: 'self.couplesShell = ' + JSON.stringify({ version, files }) + ';' });
+    },
+  }],
   resolve: {
     alias: {
       buffer: 'buffer',
