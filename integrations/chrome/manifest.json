@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Couples2Do",
+  "version": "1.0.0",
+  "description": "Open your shared planner, notes and to-dos.",
+  "action": {
+    "default_title": "Open Couples2Do"
+  },
+  "background": {
+    "service_worker": "open-planner.js"
+  },
+  "icons": {
+    "192": "icon-192.png"
+  }
+}

@@ -1,0 +1,27 @@
+name: Build Couples2Do Chrome companion
+on:
+  push:
+    branches: [feature/chrome-chatgpt, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_ENABLE_SUPABASE_AUTH: 'true'
+      VITE_ENABLE_SUPABASE_SYNC: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/build-chrome.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Couples2Do-Chrome
+          path: dist-chrome/

@@ -1,4 +1,5 @@
 import React from 'react';
+import { AssistantConsent } from './components/auth/AssistantConsent';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TaskProvider } from './contexts/TaskContext';
 import { DbzHeartLoginGate } from './components/auth/DbzHeartLoginGate';
@@ -26,6 +27,8 @@ function AppContent() {
     );
   } else if (!isAuthenticated) {
     content = <DbzHeartLoginGate />;
+  } else if (new URLSearchParams(location.search).has('authorization_id')) {
+    content = <AssistantConsent id={new URLSearchParams(location.search).get('authorization_id')} />;
   } else {
     content = (
       <div className="space-y-8">
