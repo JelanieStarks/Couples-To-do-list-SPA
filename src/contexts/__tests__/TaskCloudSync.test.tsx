@@ -12,7 +12,8 @@ vi.mock('../AuthContext', async () => {
   return { useAuth: () => React.useContext(cloud.context) };
 });
 vi.mock('../../utils/supabaseClient', () => ({ getSupabaseClient: () => ({}), isSupabaseSyncEnabled: () => true }));
-vi.mock('../../sync/supabaseSync', () => ({ SupabaseSync: class {
+vi.mock('../../sync/workspaceCloud', () => ({ createWorkspaceCloud: () => ({
+  tasks: {
   async fetchTasks() { return structuredClone(cloud.tasks); }
   async mergeAndUpload(local: Task[]) {
     cloud.calls++;
@@ -22,7 +23,8 @@ vi.mock('../../sync/supabaseSync', () => ({ SupabaseSync: class {
     return structuredClone(cloud.tasks);
   }
   subscribe(receiver: (tasks: Task[]) => void) { cloud.receivers.add(receiver); return () => cloud.receivers.delete(receiver); }
-} }));
+  }, appendVersions: async () => {}, meetings: { save: async (meeting: unknown) => meeting },
+}) }));
 
 const task = (id: string): Task => ({ id, title: id, createdBy: 'partner', createdAt: '2026-11-10T10:00:00Z', updatedAt: '2026-11-10T10:00:00Z', priority: 'B2', assignment: 'both', color: '#abc', completed: false });
 const Probe = () => {
@@ -38,7 +40,7 @@ const Probe = () => {
   </>;
 };
 const renderCloud = (initial: Task[]) => render(
-  <cloud.context.Provider value={{ user: { id: 'user', householdId: 'household' }, partner: { id: 'partner' }, requestMagicLinkForSync: async () => false }}>
+  <cloud.context.Provider value={{ user: { id: 'user', householdId: 'household' }, partner: { id: 'partner' }, cloudReady: true, checkCloudSession: async () => 'ready', requestMagicLinkForSync: async () => false }}>
     <TaskProvider initialTasks={initial}><Probe /></TaskProvider>
   </cloud.context.Provider>,
 );

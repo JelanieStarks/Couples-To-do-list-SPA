@@ -24,8 +24,8 @@ const row = {
 
 describe('lifeMeetingRepository', () => {
   it('maps household meeting rows into the app model', async () => {
-    const order = vi.fn().mockResolvedValue({ data: [row], error: null });
-    const eq = vi.fn(() => ({ order }));
+    const query = { order: vi.fn(() => query), range: vi.fn().mockResolvedValue({ data: [row], error: null }) };
+    const eq = vi.fn(() => query);
     const select = vi.fn(() => ({ eq }));
     const client = { from: vi.fn(() => ({ select })) } as unknown as SupabaseClient;
 

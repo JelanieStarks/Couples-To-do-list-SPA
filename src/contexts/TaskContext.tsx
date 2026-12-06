@@ -119,7 +119,7 @@ export const useTask = () => {
 
 // Added optional initialTasks for deterministic tests (prevents flaky async seeding in tests)
 export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: Task[] }> = ({ children, initialTasks }) => {
-  const { user, partner, cloudReady, checkCloudSession } = useAuth();
+  const { user, partner, cloudReady, checkCloudSession, requestMagicLinkForSync } = useAuth();
   const taskKey = workspaceKey(STORAGE_KEYS.TASKS, user);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -749,6 +749,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
       if (requestCloudSyncRef.current) return requestCloudSyncRef.current();
       return { ok: false, cloud: true, message: 'Cloud sync is not connected. Check your sign-in and household in Settings.', count: taskDoc.getTasks().length };
     }
+    await requestMagicLinkForSync();
     if (serverSyncRef.current) {
       try {
         taskDoc.mergeExternal(await serverSyncRef.current.fetchTasks());

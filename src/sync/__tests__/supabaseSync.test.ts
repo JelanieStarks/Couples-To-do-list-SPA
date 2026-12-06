@@ -12,7 +12,12 @@ let rows: Row[], activeUser: string, fail: boolean, writes: string[];
 const put = (task: Task): Row => ({ client_id: task.id, household_id: home, created_by: task.createdBy, updated_at: task.updatedAt!, task_data: structuredClone(task) });
 const client = () => ({
   from: () => ({
-    select: () => ({ eq: (_column: string, household: string) => ({ order: async () => ({ data: structuredClone(rows.filter(row => row.household_id === household)), error: null }) }) }),
+    select: () => ({ eq: (_column: string, household: string) => {
+      const query = { order: () => query, range: async (start: number, end: number) => ({
+        data: structuredClone(rows.filter(row => row.household_id === household).slice(start, end + 1)), error: null,
+      }) };
+      return query;
+    } }),
     insert: async (row: Row) => {
       if (fail) { fail = false; return { error: { message: 'Offline' } }; }
       if (row.created_by !== activeUser) return { error: { message: 'Row-level security violation' } };

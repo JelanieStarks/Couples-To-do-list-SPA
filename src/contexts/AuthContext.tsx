@@ -93,6 +93,7 @@ export const AuthProvider: React.FC<{
   const [reauthRequired, setReauthRequired] = useState(false);
   const localOwner = React.useRef<string | null>(sessionStorage.getItem(reconnectOwnerKey));
   const activeAccount = React.useRef<string | null>(null);
+  const authEpoch = React.useRef(0);
 
   const openOfflineWorkspace = useCallback(() => {
     const saved = readDeviceWorkspace(backend);
@@ -129,6 +130,7 @@ export const AuthProvider: React.FC<{
 
   const hydrateSession = useCallback(async (session: Session | null) => {
     if (!supabase || authMode !== 'supabase') return;
+    const epoch = authEpoch.current;
     if (!session) {
       setCloudReady(false);
       if (!activeAccount.current) setAuthState({ user: null, partner: null, isAuthenticated: false, isLoading: false });
@@ -144,6 +146,7 @@ export const AuthProvider: React.FC<{
     setAuthState(previous => previous.isAuthenticated ? previous : { ...previous, isLoading: true });
     try {
       const snapshot = await loadAccountSnapshot(supabase, session.user);
+      if (epoch !== authEpoch.current) return false;
       migrateDeviceWorkspace(snapshot.user, storage.get<User>(STORAGE_KEYS.USER));
       if (backend) rememberDeviceWorkspace({ backend, ...snapshot });
       persistSnapshot(snapshot.user, snapshot.partner);
@@ -160,6 +163,7 @@ export const AuthProvider: React.FC<{
       setAuthError(null);
       return true;
     } catch (error) {
+      if (epoch !== authEpoch.current) return false;
       setCloudReady(false);
       setAuthError((error as Error).message);
       setAuthState(previous => ({ ...previous, isLoading: false }));
@@ -169,6 +173,9 @@ export const AuthProvider: React.FC<{
   useEffect(() => {
     if (initialUser || authMode === 'demo' || !supabase) return;
     let active = true;
+    const unlockTimer = window.setTimeout(() => {
+      if (active && readDeviceWorkspace(backend)) setAuthState(previous => ({ ...previous, isLoading: false }));
+    }, 3000);
 
     const callback = finishSocialSignIn(supabase);
     if (callback) {
@@ -200,9 +207,10 @@ export const AuthProvider: React.FC<{
 
     return () => {
       active = false;
+      window.clearTimeout(unlockTimer);
       listener.subscription.unsubscribe();
     };
-  }, [authMode, hydrateSession, initialUser, supabase]);
+  }, [authMode, backend, hydrateSession, initialUser, supabase]);
 
   const login = async (name: string, email?: string) => {
     if (authMode !== 'demo') throw new Error('Use email and password to sign in.');
@@ -268,6 +276,7 @@ export const AuthProvider: React.FC<{
   };
 
   const logout = () => {
+    authEpoch.current++;
     activeAccount.current = null;
     localOwner.current = null;
     forgetDeviceWorkspace();
