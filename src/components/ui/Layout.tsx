@@ -13,7 +13,7 @@ interface LayoutProps {
 
 // ?? Main Layout - Your digital home base with style
 export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
-  const { user, partner, logout, magicLinkNotice } = useAuth();
+  const { user, partner, logout, magicLinkNotice, socialLinkFeedback } = useAuth();
   const { saveAndSync, peerSync, supabaseStatus = { enabled: false, hasClient: false, householdId: null } } = useTask();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerVisited, setDrawerVisited] = useState(false);
@@ -174,7 +174,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
       {/* Main Content */}
       <main ref={mainRef} className="w-full flex justify-center py-8 px-4 sm:px-6">
         <div className="w-full max-w-[80vw] space-y-8">
-          {children}
+          {socialLinkFeedback && <p role={socialLinkFeedback.ok ? 'status' : 'alert'}
+          className="mb-4 rounded-lg border border-slate-600 p-3">{socialLinkFeedback.message}</p>}
+        {children}
         </div>
       </main>
 

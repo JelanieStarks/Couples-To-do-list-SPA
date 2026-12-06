@@ -22,6 +22,7 @@ interface AuthContextType extends AuthState {
   authMode: AuthMode;
   authError: string | null;
   authNotice: AuthNotice | null;
+  socialLinkFeedback: { ok: boolean; message: string } | null;
   login: (name: string, email?: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
@@ -94,10 +95,12 @@ export const AuthProvider: React.FC<{
   });
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<AuthNotice | null>(null);
+  const [socialLinkFeedback, setSocialLinkFeedback] = useState<AuthContextType['socialLinkFeedback']>(null);
 
   const clearAuthFeedback = useCallback(() => {
     setAuthError(null);
     setAuthNotice(null);
+    setSocialLinkFeedback(null);
   }, []);
 
   const hydrateSession = useCallback(async (session: Session | null) => {
@@ -130,9 +133,15 @@ export const AuthProvider: React.FC<{
 
     const callback = finishSocialSignIn(supabase);
     if (callback) {
-      void callback.catch(error => {
+      void callback.result.then(() => {
+        if (active && callback.linking) setSocialLinkFeedback({
+          ok: true, message: 'Account linked. You can use this provider to sign into your existing household.',
+        });
+      }).catch(error => {
         if (!active) return;
-        setAuthError((error as Error).message);
+        const message = (error as Error).message;
+        if (callback.linking) setSocialLinkFeedback({ ok: false, message });
+        else setAuthError(message);
         setAuthState(previous => ({ ...previous, isLoading: false }));
       });
     } else void supabase.auth.getSession().then(({ data, error }) => {
@@ -329,6 +338,7 @@ export const AuthProvider: React.FC<{
     authMode,
     authError,
     authNotice,
+    socialLinkFeedback,
     login,
     signIn,
     signUp,
