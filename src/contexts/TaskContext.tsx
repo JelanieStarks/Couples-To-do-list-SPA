@@ -4,7 +4,10 @@ import { storage, STORAGE_KEYS, generateId, isSameLocalDay, parseLocalDate, toLo
 import { getSyncBaseUrl, deriveRoomId, getLanSignalUrl } from '../config';
 import { ServerSync } from '../sync/ServerSync';
 import { syncTasksWithGoogle } from '../sync/googleSync';
-import { SupabaseSync } from '../sync/supabaseSync';
+import { createWorkspaceCloud } from '../sync/workspaceCloud';
+import { syncMeetingOutbox } from '../data/meetingOutbox';
+import { pendingTaskVersions, recordWorkspaceVersion, syncWorkspaceVersions } from '../data/workspaceVersions';
+import { workspaceKey } from '../data/deviceWorkspace';
 import { flushDrafts } from '../utils/draftPersistence';
 import {
   TaskDoc,
@@ -116,7 +119,8 @@ export const useTask = () => {
 
 // Added optional initialTasks for deterministic tests (prevents flaky async seeding in tests)
 export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: Task[] }> = ({ children, initialTasks }) => {
-  const { user, partner, requestMagicLinkForSync } = useAuth();
+  const { user, partner, cloudReady, checkCloudSession, requestMagicLinkForSync } = useAuth();
+  const taskKey = workspaceKey(STORAGE_KEYS.TASKS, user);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [cachedPartnerId, setCachedPartnerId] = useState<string | undefined>(() => {
@@ -146,7 +150,6 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
   const lastSnapshotsRef = React.useRef<{ server: string; storage: string; broadcast: string; supabase: string }>({ server: '', storage: '', broadcast: '', supabase: '' });
   const supabase = React.useMemo(() => getSupabaseClient(), []);
   const supabaseSyncEnabled = React.useMemo(() => isSupabaseSyncEnabled(), []);
-  const supabaseDbSyncRef = React.useRef<SupabaseSync | null>(null);
   const requestCloudSyncRef = React.useRef<(() => Promise<SyncResult>) | null>(null);
   const lastSupabaseDbFingerprintRef = React.useRef<string>('');
   const [supabaseStatus, setSupabaseStatus] = useState<SupabaseStatus>(() => ({
@@ -160,9 +163,10 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     if (initialTasks?.length) {
       seedTasks = initialTasks;
     } else if (typeof window !== 'undefined') {
-      seedTasks = storage.get<Task[]>(STORAGE_KEYS.TASKS) ?? [];
+      seedTasks = storage.get<Task[]>(taskKey) ?? [];
     }
     taskDocRef.current = new TaskDoc({ initialTasks: seedTasks });
+    if (user?.householdId) taskDocRef.current.mergeExternal(pendingTaskVersions(user));
   }
 
   React.useEffect(() => {
@@ -275,12 +279,13 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
 
   // Reconcile both ways on startup, edits, reconnect, and a bounded retry timer.
   useEffect(() => {
-    if (!supabaseSyncEnabled || !supabase || !householdId || !user?.id) return;
+    if (!supabaseSyncEnabled || !supabase || !householdId || !user?.id || !cloudReady) return;
     const taskDoc = taskDocRef.current;
     if (!taskDoc) return;
     lastSupabaseDbFingerprintRef.current = '';
-    const sync = new SupabaseSync(householdId, user.id);
-    supabaseDbSyncRef.current = sync;
+    const cloud = createWorkspaceCloud(user);
+    if (!cloud) return;
+    const sync = cloud.tasks;
     let cancelled = false;
     let requested = false;
     let inFlight: Promise<SyncResult> | null = null;
@@ -305,9 +310,16 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
             lastSupabaseDbFingerprintRef.current = fingerprintTasks(merged);
             taskDoc.mergeExternal(merged);
             lastSnapshotsRef.current.supabase = fingerprintTasks(merged);
+            const auxiliary = await Promise.allSettled([
+              syncMeetingOutbox(user, cloud.meetings.save),
+              syncWorkspaceVersions(user, cloud.appendVersions),
+            ]);
+            if (cancelled) return result;
+            const pending = auxiliary.some(outcome => outcome.status === 'rejected');
+            window.dispatchEvent(new Event('couples:workspace-synced'));
             const now = new Date().toISOString();
-            result = { ok: true, cloud: true, message: 'Saved to database and partner changes received.', count: merged.length };
-            setSupabaseStatus(prev => ({ ...prev, phase: 'saved', lastSavedAt: now, taskCount: merged.length, lastDbUpsertAt: now, lastError: undefined }));
+            result = { ok: !pending, cloud: true, message: pending ? 'Tasks synced. Some routine, meeting or history changes are still queued.' : 'Saved to database and partner changes received.', count: merged.length };
+            setSupabaseStatus(prev => ({ ...prev, phase: 'saved', lastSavedAt: now, taskCount: merged.length, lastDbUpsertAt: now, lastError: pending ? 'Some workspace changes are still queued.' : undefined }));
           } catch (error) {
             const message = (error as Error).message;
             if (!cancelled) setSupabaseStatus(prev => ({ ...prev, phase: 'error', lastError: message }));
@@ -328,7 +340,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     }, error => {
       if (!cancelled) setSupabaseStatus(prev => ({ ...prev, lastError: error.message }));
     });
-    const resume = () => { if (!cancelled && document.visibilityState !== 'hidden') void synchronize(); };
+    const resume = () => { if (!cancelled && navigator.onLine !== false && document.visibilityState !== 'hidden') void synchronize(); };
     window.addEventListener('online', resume);
     window.addEventListener('focus', resume);
     document.addEventListener('visibilitychange', resume);
@@ -341,9 +353,8 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
       if (requestCloudSyncRef.current === synchronize) requestCloudSyncRef.current = null;
-      if (supabaseDbSyncRef.current === sync) supabaseDbSyncRef.current = null;
     };
-  }, [supabaseSyncEnabled, supabase, householdId, user?.id]);
+  }, [supabaseSyncEnabled, supabase, householdId, user?.id, cloudReady]);
 
   // Save tasks to localStorage whenever tasks change and push to server if connected
   useEffect(() => {
@@ -351,7 +362,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
       return;
     }
 
-    storage.set(STORAGE_KEYS.TASKS, tasks);
+    storage.set(taskKey, tasks);
     lastSnapshotsRef.current.storage = fingerprintTasks(tasks);
 
     // Broadcast change to other tabs/windows so passive listeners stay in sync
@@ -406,7 +417,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     }
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== STORAGE_KEYS.TASKS || !taskDoc) return;
+      if (e.key !== taskKey || !taskDoc) return;
       try {
         const next = e.newValue ? (JSON.parse(e.newValue) as Task[]) : [];
         const incoming = fingerprintTasks(next);
@@ -721,24 +732,31 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     const previous = localStorage.getItem(key);
     if (previous) localStorage.setItem(`${key}:previous`, previous);
     localStorage.setItem(key, data);
-    localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(snapshot));
+    localStorage.setItem(taskKey, JSON.stringify(snapshot));
   };
 
   const syncTaskStore = async (): Promise<SyncResult> => {
     const taskDoc = taskDocRef.current;
     if (!taskDoc) return { ok: false, cloud: false, message: 'The task list is still loading.', count: 0 };
-    await requestMagicLinkForSync();
     if (supabaseSyncEnabled) {
+      const connection = await checkCloudSession();
+      if (connection !== 'ready') {
+        const message = connection === 'sign-in' ? 'Saved on this device. Sign in to resume cloud sync.'
+          : connection === 'restored' ? 'Cloud connection restored. Sync is resuming.'
+          : 'Saved on this device. Cloud sync will retry when the connection returns.';
+        return { ok: connection === 'offline', cloud: false, message, count: taskDoc.getTasks().length };
+      }
       if (requestCloudSyncRef.current) return requestCloudSyncRef.current();
       return { ok: false, cloud: true, message: 'Cloud sync is not connected. Check your sign-in and household in Settings.', count: taskDoc.getTasks().length };
     }
+    await requestMagicLinkForSync();
     if (serverSyncRef.current) {
       try {
         taskDoc.mergeExternal(await serverSyncRef.current.fetchTasks());
         return { ok: true, cloud: false, message: 'Saved locally and refreshed the connected sync server.', count: taskDoc.getTasks().length };
       } catch (error) { return { ok: false, cloud: false, message: (error as Error).message, count: taskDoc.getTasks().length }; }
     }
-    taskDoc.mergeExternal(storage.get<Task[]>(STORAGE_KEYS.TASKS) ?? []);
+    taskDoc.mergeExternal(storage.get<Task[]>(taskKey) ?? []);
     return { ok: true, cloud: false, message: 'Saved on this device. Cloud sync is not configured.', count: taskDoc.getTasks().length };
   };
 

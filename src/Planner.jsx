@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { useAuth } from './contexts/AuthContext';
 import { TaskProvider } from './contexts/TaskContext';
 import { Layout } from './components/ui/Layout';
 import { TaskForm } from './components/tasks/TaskForm';
@@ -70,5 +71,6 @@ function PlannerContent({ compact }) {
 }
 
 export default function Planner({ compact }) {
-  return <TaskProvider><PlannerContent compact={compact} /></TaskProvider>;
+  const { user } = useAuth();
+  return <TaskProvider key={user?.id + ':' + user?.householdId}><PlannerContent compact={compact} /></TaskProvider>;
 }

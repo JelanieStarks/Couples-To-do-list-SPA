@@ -15,6 +15,7 @@ import { SyncPanel } from '../sync/SyncPanel';
 import { AIImport } from '../tasks/AIImport';
 import { STORAGE_KEYS, storage } from '../../utils';
 import { emitSettingsEvent } from '../../utils/settings';
+import { downloadWorkspace } from '../../data/exportWorkspace';
 import { AppUpdatesPanel } from './AppUpdatesPanel';
 import { LinkedSignInMethods } from '../auth/LinkedSignInMethods';
 
@@ -387,6 +388,8 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
                 </div>
 
                 {authMode === 'supabase' && user && <LinkedSignInMethods key={user.id} />}
+                {user && <button type="button" className="neon-action-button" data-variant="outline"
+                  onClick={() => downloadWorkspace(user)}>Download workspace backup</button>}
                 <AppUpdatesPanel />
 
                 <div className="neon-hype-panel rainbow-crunch-border p-4 space-y-3">

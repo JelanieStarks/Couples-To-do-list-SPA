@@ -506,7 +506,7 @@ export const LifeMeetingPanel: React.FC<{ initiallyOpen?: boolean }> = ({ initia
 
               <p className="text-[11px] text-slate-400">{saving ? 'Saving meeting…' : dirty ? 'Changes are saved automatically after you finish typing.' : 'Autosave on'}</p>
               <div className="flex items-center justify-end gap-3 flex-wrap">
-                {savedFlash && <span className="text-xs text-emerald-300">{remoteEnabled ? "Meeting saved to database." : "Meeting saved on this device."}</span>}
+                {savedFlash && <span className="text-xs text-emerald-300">Meeting saved.</span>}
                 <button type="button" className="neon-action-button" data-size="sm" disabled={printing} onClick={() => void printMeeting()} data-testid="print-life-meeting">
                   <Printer className="h-4 w-4" /> Print / Export
                 </button>

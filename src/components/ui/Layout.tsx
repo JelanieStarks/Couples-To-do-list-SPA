@@ -13,7 +13,7 @@ interface LayoutProps {
 
 // ?? Main Layout - Your digital home base with style
 export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
-  const { user, partner, logout, magicLinkNotice, socialLinkFeedback } = useAuth();
+  const { user, partner, logout, magicLinkNotice, socialLinkFeedback, authMode, cloudReady } = useAuth();
   const { saveAndSync, peerSync, supabaseStatus = { enabled: false, hasClient: false, householdId: null } } = useTask();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerVisited, setDrawerVisited] = useState(false);
@@ -176,6 +176,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
         <div className="w-full max-w-[80vw] space-y-8">
           {socialLinkFeedback && <p role={socialLinkFeedback.ok ? 'status' : 'alert'}
           className="mb-4 rounded-lg border border-slate-600 p-3">{socialLinkFeedback.message}</p>}
+        {authMode === 'supabase' && !cloudReady && <p role="status" className="mb-4 rounded-lg border border-slate-600 p-3">
+          Using your saved workspace. Save &amp; Sync checks the cloud connection.
+        </p>}
         {children}
         </div>
       </main>

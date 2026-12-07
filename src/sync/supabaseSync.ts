@@ -76,12 +76,17 @@ export class SupabaseSync {
   private async fetchRows(): Promise<TaskRow[]> {
     const supabase = getSupabaseClient();
     if (!supabase || !this.householdId) return [];
-    const { data, error } = await supabase.from(TABLE)
-      .select('id, client_id, created_by, created_at, updated_at, task_data')
-      .eq('household_id', this.householdId)
-      .order('created_at', { ascending: true });
-    if (error) throw new Error(error.message);
-    return (data ?? []) as TaskRow[];
+    const rows: TaskRow[] = [];
+    for (let offset = 0; ; offset += 250) {
+      const { data, error } = await supabase.from(TABLE)
+        .select('id, client_id, created_by, created_at, updated_at, task_data')
+        .eq('household_id', this.householdId)
+        .order('created_at', { ascending: true }).order('client_id')
+        .range(offset, offset + 249);
+      if (error) throw new Error(error.message);
+      rows.push(...(data ?? []) as TaskRow[]);
+      if (!data || data.length < 250) return rows;
+    }
   }
 
   private fromRow(row: TaskRow): Task {
