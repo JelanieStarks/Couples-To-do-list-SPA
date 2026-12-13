@@ -71,3 +71,36 @@ jobs:
           npm run dev -- --host 127.0.0.1 > "$RUNNER_TEMP/dev.log" 2>&1 &
           curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ > /dev/null
           NODE_PATH="$RUNNER_TEMP/layout/node_modules" node scripts/mobile-layout.cjs
+
+  android-production-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci
+      - run: node scripts/check-android-backend.mjs
+      - name: Compile production variant and check app identity
+        run: |
+          npm run build:web
+          npx cap sync android
+          chmod +x android/gradlew
+          (cd android && ./gradlew assembleRelease --no-daemon)
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          version=$(node -p 'require("./package.json").version')
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/app-info.txt"
+          grep -F "package: name='com.couples.todo.spa'" "$RUNNER_TEMP/app-info.txt"
+          grep -F "versionName='$version'" "$RUNNER_TEMP/app-info.txt"
+          grep -F "application-label:'Couples2Do'" "$RUNNER_TEMP/app-info.txt"
+          if grep -q 'application-debuggable' "$RUNNER_TEMP/app-info.txt"; then exit 1; fi
