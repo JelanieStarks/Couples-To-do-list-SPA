@@ -1,6 +1,15 @@
 ## Couples2Do for Windows and the web
 
-Download **Couples2Do-Setup-1.0.22.exe** for 64-bit Windows. Existing users can install over their previous version. The blockmap and latest.yml files support the in-app updater.
+Download **Couples2Do-Setup-1.0.23.exe** for 64-bit Windows. Existing users can install over their previous version. The blockmap and latest.yml files support the in-app updater.
+
+The web ZIP is a static hosting bundle. Extract it to an HTTPS web host.
+
+### Desktop changes
+
+- Resize the compact menu and expanded settings independently by dragging the right edge.
+- Routines, meetings, dashboard summaries and menu sections use fewer decorative borders. Task outlines and keyboard focus indicators stay visible.
+
+### Planner features
 
 - Start in Solo mode without an account. When you sign in, choose whether to copy Solo work into your household.
 - Keep editing saved tasks, routines and Life Meetings during an outage. Use Save & Sync when you reconnect or opt into automatic reconnect in Settings.

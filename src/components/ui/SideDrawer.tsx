@@ -82,6 +82,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
   const firstNavItemRef = useRef<HTMLButtonElement | null>(null);
   const resizingRef = useRef(false);
   const dragStateRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: 0 });
+  const [menuWidth, setMenuWidth] = useState<number | null>(null);
   const [widthPx, setWidthPx] = useState<number | null>(null);
 
   type DrawerSectionKey = 'export' | 'ai' | 'partner' | 'sync' | 'settings';
@@ -216,7 +217,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
     // if widthPx not set yet, compute from element width
     const panel = document.querySelector('[data-tag="drawer-panel"]') as HTMLElement | null;
     const rectWidth = panel ? panel.getBoundingClientRect().width : computeDefaultWidth();
-    dragStateRef.current = { startX, startWidth: widthPx ?? rectWidth };
+    dragStateRef.current = { startX, startWidth: rectWidth };
     resizingRef.current = true;
     const onMove = (ev: MouseEvent) => {
       if (!resizingRef.current) return;
@@ -224,7 +225,8 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
       const vw = window.innerWidth;
       const maxW = Math.min(1040, Math.floor(vw * 0.95));
       const minW = Math.min(320, vw);
-      setWidthPx(clamp(dragStateRef.current.startWidth + delta, minW, maxW));
+      const resize = panel?.getAttribute('data-compact') === 'true' ? setMenuWidth : setWidthPx;
+      resize(clamp(dragStateRef.current.startWidth + delta, minW, maxW));
     };
     const onUp = () => {
       resizingRef.current = false;
@@ -267,7 +269,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
         data-open={open || undefined}
         data-tag="drawer-panel"
         onClick={(e) => e.stopPropagation()}
-        style={{ pointerEvents: 'auto', width: variant === 'drawer' ? widthPx ?? undefined : undefined }}
+        style={{ pointerEvents: 'auto', width: variant === 'drawer' ? (panel ? widthPx ?? undefined : menuWidth ?? '22rem') : undefined }}
       >
   {/* Resize handle (right edge) for drawer variant on md+ screens */}
         {variant === 'drawer' && (

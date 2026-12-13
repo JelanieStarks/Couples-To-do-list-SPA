@@ -224,3 +224,16 @@ html[data-android] #root [data-tag="hamburger"] { position: absolute; }
 }
 
 button[hidden] { display: none !important; }
+
+/* Desktop retains card boundaries and focus rings, with a single flat panel surface. */
+@media (min-width: 768px) {
+  html:not([data-android]) [data-planner-drawer][data-compact="true"] { max-width: min(1040px, 95vw); }
+  html:not([data-android]) [data-planner-drawer] [data-testid="drawer-resize-handle"] { z-index: 2; }
+  html:not([data-android]) :is(
+    .drawer-scroll > section > div.rounded-xl.border,
+    main .neon-hype-panel > div.rounded-lg.border.border-slate-700,
+    main .neon-hype-panel > div.rounded-lg.border.border-slate-700\/60,
+    main [data-testid="life-meeting-panel"] div.rounded-xl.border.border-slate-700\/60,
+    main .neon-hype-panel > div.flex > div > div.p-2.rounded-lg.border.border-slate-600
+  ) { border: 0; box-shadow: none; }
+}

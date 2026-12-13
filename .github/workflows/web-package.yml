@@ -1,8 +1,6 @@
 name: Package web release
 on:
-  push:
-    branches: [release/1.0.22-web, main]
-    paths: ['.github/workflows/web-package.yml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,21 +35,3 @@ jobs:
           name: web-package
           path: Couples2Do-Web-*.zip
           if-no-files-found: error
-  attach-web:
-    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[web-package]')
-    needs: package-web
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: web-package
-      - name: Attach hosting bundle to the matching stable release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(node -p 'require("./package.json").version')
-          test "$(gh release view "v$version" --json isPrerelease --jq .isPrerelease)" = false
-          gh release upload "v$version" "Couples2Do-Web-$version.zip"

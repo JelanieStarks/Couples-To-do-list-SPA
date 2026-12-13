@@ -63,5 +63,22 @@ const assert = require('node:assert/strict');
         await page.waitForTimeout(550);
       }
     }
+    await page.evaluate(() => delete document.documentElement.dataset.android);
+    await page.setViewportSize({width:1280,height:850});
+    await page.getByTestId('life-meeting-panel').waitFor();
+    await page.getByRole('button',{name:'Edit routine'}).first().waitFor();
+    await page.locator('[data-testid="open-fullcalendar"]').first().waitFor();
+    assert.equal(await page.locator('.today-heading + div').first().evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
+    await button('hamburger-btn').click();
+    await page.waitForTimeout(600);
+    const handle = await button('drawer-resize-handle').boundingBox();
+    const drawer = button('side-drawer');
+    const before = await drawer.boundingBox();
+    await page.mouse.move(handle.x + handle.width/2,handle.y+80);
+    await page.mouse.down();
+    await page.mouse.move(handle.x+150,handle.y+80,{steps:8});
+    await page.mouse.up();
+    assert.ok((await drawer.boundingBox()).width > before.width + 100, 'Menu must respond to mouse resize');
+    console.log('Desktop dashboard, reduced border and mouse resize verified');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});
