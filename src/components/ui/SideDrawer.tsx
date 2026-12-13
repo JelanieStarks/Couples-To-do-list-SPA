@@ -16,6 +16,8 @@ import { AIImport } from '../tasks/AIImport';
 import { STORAGE_KEYS, storage } from '../../utils';
 import { emitSettingsEvent } from '../../utils/settings';
 import { downloadWorkspace } from '../../data/exportWorkspace';
+import pkg from '../../../package.json';
+import { androidUpdates, isAndroidApp } from '../../utils/androidUpdates';
 import { AppUpdatesPanel } from './AppUpdatesPanel';
 import { LinkedSignInMethods } from '../auth/LinkedSignInMethods';
 
@@ -39,6 +41,13 @@ interface SideDrawerProps {
 export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant = 'drawer', onGoToSection }) => {
   const { getCompletedTasks, getDeletedTasks, restoreTask, hardDeleteTask, toggleTaskComplete, saveAndSync, supabaseStatus } = useTask() as any;
   const { user, partner, autoReconnect, setAutoReconnect, authMode, authError, authNotice, changePassword, clearAuthFeedback } = useAuth();
+  const [release, setRelease] = useState('Couples2Do · Version ' + pkg.version);
+  useEffect(() => {
+    if (!isAndroidApp()) return;
+    void androidUpdates.getInfo().then(({ version, build, beta }) => {
+      setRelease(`Couples2Do${beta ? ' Beta' : ''} · Version ${version} · Build ${build}`);
+    }).catch(() => {});
+  }, []);
   const completed = getCompletedTasks()
     .slice()
     .sort((a:any,b:any) => {
@@ -479,6 +488,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
                 </div>
               </div>
             </div>
+            <p data-testid="settings-version" className="py-6 text-center text-sm text-slate-300">{release}</p>
           </section>
 
           <div hidden={panel !== 'archives'}>

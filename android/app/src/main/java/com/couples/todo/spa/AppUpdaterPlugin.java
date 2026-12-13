@@ -56,7 +56,7 @@ public class AppUpdaterPlugin extends Plugin {
             PackageInfo installed = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
             boolean ready = false;
             if (apkFile().isFile()) { try { validateApk(apkFile()); ready = true; } catch (Exception ignored) { /* Old or incomplete download. */ } }
-            JSObject result = new JSObject(); result.put("version", installed.versionName); result.put("ready", ready); call.resolve(result);
+            JSObject result = new JSObject(); result.put("version", installed.versionName); result.put("build", versionCode(installed)); result.put("beta", installed.packageName.endsWith(".debug")); result.put("ready", ready); call.resolve(result);
         } catch (Exception error) { call.reject(error.getMessage()); }
     }
 
