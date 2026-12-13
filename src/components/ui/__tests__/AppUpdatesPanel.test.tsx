@@ -13,7 +13,7 @@ describe('native update controls', () => {
     vi.clearAllMocks(); mocked.android = false;
     mocked.backup.mockResolvedValue({ ok: true });
     mocked.check.mockResolvedValue({ current: '1.0.18', latestTag: 'v1.0.19', windowsExeUrl: 'https://example.com/app.exe', androidApkUrl: 'https://example.com/app.apk', isNewer: true, windowsNewer: true, androidNewer: true });
-    mocked.getInfo.mockResolvedValue({ version: '1.0.18-test', ready: false });
+    mocked.getInfo.mockResolvedValue({ version: '1.0.18-test', beta: true, build: 111, ready: false });
     mocked.download.mockResolvedValue({ ready: true }); mocked.install.mockResolvedValue({ permissionRequired: true });
   });
   afterEach(() => { delete window.appUpdates; });

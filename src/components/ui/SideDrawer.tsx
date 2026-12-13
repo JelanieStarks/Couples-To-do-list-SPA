@@ -347,6 +347,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
 
           {/* Partner Manager (Invite code, connect form, color settings) */}
           <section hidden={panel !== 'partner'} ref={sectionRefs.partner} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-partner">
+            <h3 className="text-sm font-semibold text-slate-200 mb-2">Partner &amp; Colors</h3>
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-2">
 
               <div>
