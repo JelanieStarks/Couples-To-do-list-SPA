@@ -109,7 +109,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
               <img src={appLogo} alt="" className="hidden sm:block h-12 w-12 rounded-xl" />
               <div className="hidden sm:block">
                 <h1 className="text-xl font-bold text-slate-100 tracking-wide">
-                  Couples To-Do
+                  Couples2Do
                 </h1>
                 <p className="text-[10px] text-slate-400 tracking-wide">
                   ?? Jarvis-level organization

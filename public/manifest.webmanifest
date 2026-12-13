@@ -1,6 +1,6 @@
 {
-  "name": "Couples To-Do",
-  "short_name": "Couples",
+  "name": "Couples2Do",
+  "short_name": "Couples2Do",
   "description": "A shared planner, task list, and life-meeting workspace for couples.",
   "id": "./",
   "start_url": "./?view=today",

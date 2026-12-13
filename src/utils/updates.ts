@@ -23,8 +23,10 @@ export function androidChannelMatches(release: { prerelease?: boolean; tag_name?
 export async function checkForUpdates(currentVersion: string, platform: 'android' | 'windows' | 'web' = 'web', beta = false): Promise<UpdateInfo> {
   try {
     const releases = await fetchReleaseCatalog();
-    const windows = selectPlatformRelease(releases, 'windows');
-    const android = selectPlatformRelease(platform === 'android' ? releases.filter((item: { prerelease?: boolean; tag_name?: string }) => androidChannelMatches(item, beta)) : releases, 'android');
+    const stable = releases.filter((item: { prerelease?: boolean }) => item.prerelease === false);
+    const windows = platform === 'windows' ? selectPlatformRelease(stable, 'windows', true)
+      : selectPlatformRelease(platform === 'web' ? stable : releases, 'windows');
+    const android = selectPlatformRelease(platform === 'android' ? releases.filter((item: { prerelease?: boolean; tag_name?: string }) => androidChannelMatches(item, beta)) : stable, 'android');
     const selected = platform === 'android' ? android : platform === 'windows' ? windows : (
       !windows || (android && compareVersions(android.version, windows.version) > 0) ? android : windows
     );

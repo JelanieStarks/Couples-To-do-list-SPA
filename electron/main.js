@@ -105,7 +105,7 @@ let updateFeedReady = false;
 ipcMain.handle('updates:check', async () => {
   updateFeedReady = false;
   try {
-    const latest = selectPlatformRelease(await fetchReleaseCatalog(), 'windows', true);
+    const latest = selectPlatformRelease((await fetchReleaseCatalog()).filter(item => item.prerelease === false), 'windows', true);
     if (!latest) throw new Error('No Windows installer with update metadata is available yet.');
     if (compareVersions(latest.version, app.getVersion()) <= 0) {
       sendUpdateStatus({ state: 'none' });

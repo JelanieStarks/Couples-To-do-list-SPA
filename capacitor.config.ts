@@ -1,6 +1,6 @@
 const config = {
   appId: 'com.couples.todo.spa',
-  appName: 'Couples To-do',
+  appName: 'Couples2Do',
   webDir: 'dist',
   server: {
     // During local dev, Capacitor can point to Vite dev server if needed.

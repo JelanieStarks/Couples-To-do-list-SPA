@@ -36,6 +36,12 @@ describe('platform update catalogs', () => {
     expect(selectPlatformRelease([broken, good], 'windows', true)?.version).toBe('1.0.18');
     expect(selectPlatformRelease([foreign], 'android')).toBeNull();
   });
+  it('only offers a stable Windows release with installer metadata', async () => {
+    const releases = [release('windows-beta-v1.0.27', ['beta.exe', 'latest.yml']),
+      release('v1.0.23', ['stable.exe', 'latest.yml']), release('v1.0.24', ['incomplete.exe'])];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => releases }));
+    expect((await checkForUpdates('1.0.22', 'windows')).windowsVersion).toBe('1.0.23');
+  });
   it('shows update errors instead of falsely saying the app is current', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }));
     expect((await checkForUpdates('1.0.18')).error).toContain('403');
