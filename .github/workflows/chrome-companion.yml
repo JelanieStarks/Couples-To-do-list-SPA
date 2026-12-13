@@ -1,7 +1,7 @@
 name: Build Couples2Do Chrome companion
 on:
   push:
-    branches: [feature/chrome-chatgpt, feature/lightweight-companions, feature/offline-workspace, main]
+    branches: [feature/chrome-1.0.22, feature/chrome-chatgpt, feature/lightweight-companions, feature/offline-workspace, main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: npm update ws --package-lock-only --ignore-scripts
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - name: Verify social identity callback
