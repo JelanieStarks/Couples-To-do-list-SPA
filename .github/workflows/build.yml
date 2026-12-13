@@ -6,7 +6,7 @@ permissions:
 on:
   workflow_dispatch:
   push:
-    branches: [release/1.0.22, main]
+    branches: [release/1.0.22-web, main]
     tags:
       - 'v*'
 
@@ -110,9 +110,14 @@ jobs:
           grep -F "application-label:'Couples2Do'" "$RUNNER_TEMP/app-info.txt"
           if grep -q 'application-debuggable' "$RUNNER_TEMP/app-info.txt"; then exit 1; fi
 
+  web-archive:
+    if: github.ref != 'refs/heads/main' || startsWith(github.event.head_commit.message, '[stable]')
+    uses: ./.github/workflows/web-package.yml
+    secrets: inherit
+
   publish-stable:
     if: (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[stable]')) || startsWith(github.ref, 'refs/tags/v')
-    needs: [build-windows, mobile-layout]
+    needs: [build-windows, mobile-layout, web-archive]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -122,7 +127,11 @@ jobs:
         with:
           name: windows-exe
           path: release
-      - name: Verify and publish stable Windows assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-package
+          path: release
+      - name: Verify and publish stable Windows and web assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -132,12 +141,14 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then test "$GITHUB_REF_NAME" = "$tag"; fi
           cd release
           installer="Couples2Do-Setup-$version.exe"
+          web="Couples2Do-Web-$version.zip"
+          unzip -tq "$web"
           test -s "$installer.blockmap"
           grep -F "version: $version" latest.yml
           grep -F "path: $installer" latest.yml
           digest=$(openssl dgst -sha512 -binary "$installer" | openssl base64 -A)
           grep -F "sha512: $digest" latest.yml
-          sha256sum "$installer" "$installer.blockmap" latest.yml > SHA256SUMS.txt
-          gh release create "$tag" "$installer" "$installer.blockmap" latest.yml SHA256SUMS.txt \
+          sha256sum "$web" "$installer" "$installer.blockmap" latest.yml > SHA256SUMS.txt
+          gh release create "$tag" "$web" "$installer" "$installer.blockmap" latest.yml SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Couples2Do $version" \
             --latest --notes-file ../docs/stable-release.md
