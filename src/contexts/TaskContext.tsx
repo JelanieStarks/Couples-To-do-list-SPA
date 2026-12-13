@@ -119,7 +119,7 @@ export const useTask = () => {
 
 // Added optional initialTasks for deterministic tests (prevents flaky async seeding in tests)
 export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: Task[] }> = ({ children, initialTasks }) => {
-  const { user, partner, cloudReady, checkCloudSession, requestMagicLinkForSync } = useAuth();
+  const { user, partner, cloudReady, pauseCloud, checkCloudSession, requestMagicLinkForSync } = useAuth();
   const solo = user?.id === 'device-solo';
   const taskKey = workspaceKey(STORAGE_KEYS.TASKS, user);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -318,16 +318,18 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
             ]);
             if (cancelled) return result;
             const pending = auxiliary.some(outcome => outcome.status === 'rejected');
+            if (pending) pauseCloud();
             window.dispatchEvent(new Event('couples:workspace-synced'));
             const now = new Date().toISOString();
             result = { ok: !pending, cloud: true, message: pending ? 'Tasks synced. Some routine, meeting or history changes are still queued.' : 'Saved to database and partner changes received.', count: merged.length };
             setSupabaseStatus(prev => ({ ...prev, phase: 'saved', lastSavedAt: now, taskCount: merged.length, lastDbUpsertAt: now, lastError: pending ? 'Some workspace changes are still queued.' : undefined }));
           } catch (error) {
             const message = (error as Error).message;
+            if (!cancelled) pauseCloud();
             if (!cancelled) setSupabaseStatus(prev => ({ ...prev, phase: 'error', lastError: message }));
             return { ok: false, cloud: true, message, count: taskDoc.getTasks().length };
           }
-        } while (requested && !cancelled);
+        } while (requested && !cancelled && result.ok);
         return result;
       })().finally(() => { inFlight = null; });
       return inFlight;
@@ -356,7 +358,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
       document.removeEventListener('visibilitychange', resume);
       if (requestCloudSyncRef.current === synchronize) requestCloudSyncRef.current = null;
     };
-  }, [supabaseSyncEnabled, supabase, householdId, user?.id, cloudReady]);
+  }, [supabaseSyncEnabled, supabase, householdId, user?.id, cloudReady, pauseCloud]);
 
   // Save tasks to localStorage whenever tasks change and push to server if connected
   useEffect(() => {
@@ -745,7 +747,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
       if (connection !== 'ready') {
         const message = connection === 'sign-in' ? 'Saved on this device. Sign in to resume cloud sync.'
           : connection === 'restored' ? 'Cloud connection restored. Sync is resuming.'
-          : 'Saved on this device. Cloud sync will retry when the connection returns.';
+          : 'Saved on this device. Use Save & Sync once connected.';
         return { ok: connection === 'offline', cloud: false, message, count: taskDoc.getTasks().length };
       }
       if (requestCloudSyncRef.current) return requestCloudSyncRef.current();
@@ -766,7 +768,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     if (solo) return { ok: true, cloud: false, message: 'Solo mode • This device only', count: tasks.length };
     const result = await syncTaskStore();
     const settings = storage.get<any>(STORAGE_KEYS.SETTINGS) || {};
-    if (settings.googleCalendar?.syncEnabled && settings.googleCalendar?.connectStatus === 'ready') {
+    if (result.cloud && result.ok && settings.googleCalendar?.syncEnabled && settings.googleCalendar?.connectStatus === 'ready') {
       try { await syncTasksWithGoogle(taskDocRef.current?.getTasks() ?? [], { ...settings.googleCalendar, userId: user?.id }); }
       catch (error) { return { ...result, ok: false, message: `${result.message} Calendar sync: ${(error as Error).message}` }; }
     }

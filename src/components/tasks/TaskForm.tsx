@@ -205,11 +205,11 @@ export const TaskForm: React.FC = () => {
           <label className="block text-[11px] font-semibold tracking-wide text-slate-300 mb-3 uppercase">
             Who will handle this? 👥
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {assignmentOptions.map((option) => (
               <label
                 key={option.value}
-                className={`relative flex flex-col items-center p-4 rounded-lg border-2 cursor-pointer transition-colors text-center ${
+                className={`relative flex gap-2 sm:flex-col items-center p-3 rounded-lg border-2 cursor-pointer transition-colors text-center ${
                   formData.assignment === option.value
                     ? 'border-indigo-400/70 bg-slate-800/80'
                     : 'border-slate-600/40 bg-slate-900/40 hover:border-slate-500/70'

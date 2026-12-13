@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, SoloProvider, useAuth } from './contexts/AuthContext';
 import { DbzHeartLoginGate } from './components/auth/DbzHeartLoginGate';
 
@@ -8,19 +8,26 @@ const AssistantConsent = lazy(() => import('./components/auth/AssistantConsent')
 
 function AppContent() {
   const { isAuthenticated, isLoading, offlineAvailable, openOfflineWorkspace, reauthRequired } = useAuth();
+  const [phone, setPhone] = useState(() => window.matchMedia?.('(max-width: 767px)')?.matches ?? false);
+  useEffect(() => {
+    const query = window.matchMedia?.('(max-width: 767px)');
+    const resize = () => setPhone(query.matches);
+    query?.addEventListener?.('change', resize);
+    return () => query?.removeEventListener?.('change', resize);
+  }, []);
   const params = new URLSearchParams(location.search);
   const authorizationId = params.get('authorization_id');
   const [solo, setSolo] = useState(false);
   if (solo && !authorizationId) {
     return <SoloProvider close={() => setSolo(false)}>
       <Suspense fallback={<p role="status">Opening Solo…</p>}>
-        <Planner compact={params.get('view') === 'today'} />
+        <Planner compact={phone || params.get('view') === 'today'} />
       </Suspense>
     </SoloProvider>;
   }
   const workspace = authorizationId
     ? <AssistantConsent id={authorizationId} />
-    : <Planner compact={params.get('view') === 'today'} />;
+    : <Planner compact={phone || params.get('view') === 'today'} />;
 
   if (!isLoading && isAuthenticated && !reauthRequired) {
     return <Suspense fallback={<p role="status" className="p-6">Opening Couples2Do…</p>}>

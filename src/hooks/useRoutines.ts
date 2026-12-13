@@ -26,7 +26,7 @@ const createRoutine = (owner: User): Routine => {
 };
 
 export const useRoutines = () => {
-  const { user, partner, cloudReady } = useAuth();
+  const { user, partner, cloudReady, pauseCloud } = useAuth();
   const key = workspaceKey(STORAGE_KEYS.ROUTINES, user);
   const cloud = useMemo(() => user && isSupabaseSyncEnabled() ? createWorkspaceCloud(user) : null, [user]);
   const [routines, setRoutines] = useState<Record<string, Routine>>(() => {
@@ -66,12 +66,12 @@ export const useRoutines = () => {
           }
           return next;
         });
-      } catch { /* Keep cached routines available until the next sync. */ }
+      } catch { if (active) pauseCloud(); }
     };
     void refresh();
     window.addEventListener('couples:workspace-synced', refresh);
     return () => { active = false; window.removeEventListener('couples:workspace-synced', refresh); };
-  }, [cloud, cloudReady]);
+  }, [cloud, cloudReady, pauseCloud]);
 
   useEffect(() => {
     storage.set(key, routines);
@@ -101,7 +101,7 @@ export const useRoutines = () => {
     }
     setRoutines(prev => ({ ...prev, [owner.id]: nextRoutine }));
     if (user && cloud && cloudReady && navigator.onLine !== false) {
-      void syncWorkspaceVersions(user, cloud.appendVersions).catch(() => {});
+      void syncWorkspaceVersions(user, cloud.appendVersions).catch(() => pauseCloud());
     }
 
     return normalized;

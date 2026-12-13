@@ -12,9 +12,9 @@ const sortMeetings = (meetings: LifeMeeting[]) => (
 );
 
 export const useLifeMeetings = () => {
-  const { user, cloudReady } = useAuth();
+  const { user, cloudReady, pauseCloud } = useAuth();
   const cloud = useMemo(() => user && isSupabaseSyncEnabled() ? createWorkspaceCloud(user) : null, [user]);
-  const remoteEnabled = Boolean(cloud);
+  const remoteEnabled = Boolean(cloud && cloudReady);
   const cacheKey = workspaceKey(STORAGE_KEYS.LIFE_MEETINGS, user);
   const householdId = user?.householdId ?? (user ? `demo-${user.id}` : '');
   const [meetings, setMeetings] = useState<LifeMeeting[]>(() => (
@@ -52,11 +52,12 @@ export const useLifeMeetings = () => {
       persist(remote);
       setError(null);
     } catch (refreshError) {
+      pauseCloud();
       setError((refreshError as Error).message);
     } finally {
       setIsLoading(false);
     }
-  }, [cloud, cloudReady, persist, user]);
+  }, [cloud, cloudReady, pauseCloud, persist, user]);
 
   useEffect(() => {
     if (!cloud || !cloudReady || !user) {
@@ -112,10 +113,10 @@ export const useLifeMeetings = () => {
       void syncMeetingOutbox(user, cloud.meetings.save).then(saved => {
         persist(saved);
         setError(null);
-      }).catch(() => setError('Saved on this device. Meeting changes are waiting to sync.'));
+      }).catch(() => { pauseCloud(); setError('Saved on this device. Meeting changes are waiting to sync.'); });
     }
     return local;
-  }, [cacheKey, cloud, cloudReady, persist, user]);
+  }, [cacheKey, cloud, cloudReady, pauseCloud, persist, user]);
 
   return { meetings: meetings.filter(meeting => meeting.householdId === householdId), isLoading, error, createMeeting, saveMeeting, remoteEnabled };
 };

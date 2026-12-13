@@ -38,7 +38,7 @@ interface SideDrawerProps {
 // 🛠 Side Drawer - Archive & Deleted Tasks Management
 export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant = 'drawer', onGoToSection }) => {
   const { getCompletedTasks, getDeletedTasks, restoreTask, hardDeleteTask, toggleTaskComplete, saveAndSync, supabaseStatus } = useTask() as any;
-  const { user, partner, authMode, authError, authNotice, changePassword, clearAuthFeedback } = useAuth();
+  const { user, partner, autoReconnect, setAutoReconnect, authMode, authError, authNotice, changePassword, clearAuthFeedback } = useAuth();
   const completed = getCompletedTasks()
     .slice()
     .sort((a:any,b:any) => {
@@ -236,7 +236,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
         />
       )}
       {/* Drawer / Full-screen Panel */}
-      <aside
+      <aside data-planner-drawer
         className={[
           'transform transition-transform duration-500 ease-[cubic-bezier(.18,.89,.32,1.05)] flex flex-col rounded-none shadow-2xl',
           variant === 'full'
@@ -350,6 +350,13 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           <section ref={sectionRefs.settings} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-settings">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-3">
               <h3 className="text-sm font-semibold text-slate-200 mb-3">Settings</h3>
+              {authMode === 'supabase' && <label className="flex items-start gap-3 py-4">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={autoReconnect}
+                  onChange={event => setAutoReconnect(event.target.checked)} />
+                <span>Automatically sync after an outage
+                  <span className="block text-sm text-slate-300">Off by default on this device. When off, tap Save &amp; Sync to reconnect.</span>
+                </span>
+              </label>}
               <div className="space-y-5">
                 <div className="neon-hype-panel rainbow-crunch-border p-4 space-y-4">
                   <div className="flex items-center justify-between gap-3 flex-wrap">

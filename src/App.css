@@ -75,3 +75,40 @@ main .neon-hype-panel { border: 0; box-shadow: none; }
 @media (max-width: 640px) {
   #root main > .max-w-\[80vw\] { max-width: 100%; }
 }
+
+.app-modal-layer, [data-planner-drawer] {
+  top: var(--visible-top, 0px);
+  bottom: auto;
+  height: var(--visible-height, 100dvh);
+}
+.app-modal-layer .app-modal-panel {
+  max-height: min(100%, 56rem);
+  overscroll-behavior: contain;
+  scroll-padding-block: 1rem;
+}
+[data-planner-drawer] > .overflow-y-auto { min-height: 0; }
+#root [data-testid="save-and-sync"] { min-height: 44px; padding: .5rem .85rem; font-size: 1rem; }
+#root [data-tag="user-block-inline"] { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 767px), (pointer: coarse) {
+  body { padding-bottom: calc(var(--keyboard-space, 0px) + env(safe-area-inset-bottom, 0px)); }
+  [data-editing] [data-tag="help-bubble"] { display: none; }
+  :is(input, select, textarea) { scroll-margin-block: 1rem; min-width: 0; max-width: 100%; }
+  #root :is(main, aside, header) :is(button, input:not([type=checkbox],[type=radio]), select) { min-height: 44px; }
+  #root :is(main, aside) :is(input, select, textarea) { font-size: max(1rem, 16px); }
+}
+@media (max-width: 767px) {
+  #root :is(main, [data-tag="app-header"]) > div { min-width: 0; max-width: 100%; }
+  #root [data-tag="header-left"], #root [data-tag="help-bubble"] { display: none; }
+  #root [data-tag="header-right"] { width: 100%; justify-content: flex-end; }
+  #root [data-tag="app-header"] > div > div { height: auto; }
+  #root [data-tag="user-identifiers"] p { justify-content: flex-end; }
+  #root [data-tag="user-identifiers"] [role="status"] { font-size: .875rem; }
+  #root main { padding-block: 1rem; overflow-wrap: anywhere; }
+  .neon-hype-panel, .surface-modal { padding: .875rem; border: 0; box-shadow: none; }
+  .rainbow-crunch-border::after { content: none; }
+  :is(main, aside, .app-modal-panel) :is(.grid, .flex) > :not(button) { min-width: 0; }
+  :is(main, aside, .app-modal-panel) :is(.text-xs, .text-\[11px\], .text-\[10px\]) { font-size: .875rem; line-height: 1.4; }
+  :is(main, .app-modal-panel) .text-sm { font-size: 1rem; line-height: 1.45; }
+  #root nav[aria-label="Planner views"] { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: .25rem; }
+  #root nav[aria-label="Planner views"] button { padding: .5rem .25rem; border: 0; }
+}

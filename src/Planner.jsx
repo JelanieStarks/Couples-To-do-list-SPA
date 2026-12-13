@@ -1,3 +1,4 @@
+import { soloOffer } from './data/soloImport';
 import { lazy, Suspense, useState } from 'react';
 import { useAuth } from './contexts/AuthContext';
 import { TaskProvider, useTask } from './contexts/TaskContext';
@@ -89,7 +90,31 @@ function PlannerContent({ compact }) {
   </Layout>;
 }
 
+function Workspace({ compact }) {
+  const { user, authMode, accountVerified } = useAuth();
+  const [offer, setOffer] = useState(() => authMode === 'supabase' && accountVerified && user ? soloOffer(user) : null);
+  const [includeRoutine, setRoutine] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (offer) return <main className="mx-auto max-w-lg p-5 space-y-5">
+    <h1 className="text-2xl font-bold">Bring Solo work into your household?</h1>
+    <p>{user.name} · {user.email || user.householdName}</p>
+    <p>Copy {offer.tasks} new tasks and {offer.meetings} Life Meetings from this device.
+      Your partner may see imported work. The originals stay in Solo.</p>
+    {offer.routine && <label className="flex gap-3 items-center">
+      <input type="checkbox" className="h-5 w-5" checked={includeRoutine} onChange={event => setRoutine(event.target.checked)} />
+      Replace my household routine with my Solo routine
+    </label>}
+    {failed && <p role="alert">Copy interrupted. Free some device storage and retry. Some items may already be copied.</p>}
+    <div className="flex flex-wrap gap-3">
+      <button className="neon-action-button" disabled={!offer.tasks && !offer.meetings && !includeRoutine}
+        onClick={() => { try { offer.copy(includeRoutine); setOffer(null); } catch { setFailed(true); } }}>Import selected work</button>
+      <button className="neon-action-button" onClick={() => setOffer(null)}>Keep separate</button>
+    </div>
+  </main>;
+  return <TaskProvider key={user?.id + ':' + user?.householdId}><PlannerContent compact={compact} /></TaskProvider>;
+}
+
 export default function Planner({ compact }) {
   const { user } = useAuth();
-  return <TaskProvider key={user?.id + ':' + user?.householdId}><PlannerContent compact={compact} /></TaskProvider>;
+  return <Workspace key={user?.id + ':' + user?.householdId} compact={compact} />;
 }
