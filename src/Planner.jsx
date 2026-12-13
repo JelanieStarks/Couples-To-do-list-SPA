@@ -1,3 +1,7 @@
+import { useEffect, useRef } from 'react';
+import { flushDrafts } from './utils/draftPersistence';
+import { toLocalDateString } from './utils';
+import { TaskItem } from './components/tasks/TaskItem';
 import { soloOffer } from './data/soloImport';
 import { lazy, Suspense, useState } from 'react';
 import { useAuth } from './contexts/AuthContext';
@@ -19,6 +23,35 @@ const sections = [
   { id: 'week', label: 'Week' },
 ];
 
+const pages = { routines: 'Routines', meetings: 'Life Meetings', tasks: 'Tasks', day: 'Day calendar', planner: 'Weekly Planner' };
+
+function TaskPage({ day }) {
+  const { tasks, getTasksByDate } = useTask();
+  const [date, setDate] = useState(() => toLocalDateString(new Date()));
+  const [search, setSearch] = useState('');
+  const move = delta => {
+    const next = new Date(date + 'T12:00:00');
+    next.setDate(next.getDate() + delta);
+    setDate(toLocalDateString(next));
+  };
+  const items = (day ? getTasksByDate(date) : tasks).filter(t => !t.deletedAt &&
+    (t.title + ' ' + (t.description || '')).toLowerCase().includes(search.toLowerCase()))
+    .sort((a,b) => Number(a.completed) - Number(b.completed) ||
+      (a.scheduledTime || '24:00').localeCompare(b.scheduledTime || '24:00'));
+  return <section className="space-y-4">
+    {day && <div className="flex flex-wrap gap-2 items-center">
+      <button aria-label="Previous day" onClick={() => move(-1)}>←</button>
+      <input type="date" aria-label="Choose day" value={date} onChange={e => e.target.value && setDate(e.target.value)} />
+      <button aria-label="Next day" onClick={() => move(1)}>→</button>
+      <button onClick={() => setDate(toLocalDateString(new Date()))}>Today</button>
+    </div>}
+    <TaskForm key={day ? date : "tasks"} date={day ? date : undefined} />
+    <input className="w-full rounded-xl bg-slate-800 p-3" type="search" placeholder="Search tasks" aria-label="Search tasks" value={search} onChange={e => setSearch(e.target.value)} />
+    {items.length === 0 && <p>{search ? 'No matching tasks.' : 'No tasks scheduled.'}</p>}
+    {items.map(task => <TaskItem key={task.id} task={task} forceActions editInModal showDate={!day} />)}
+  </section>;
+}
+
 function PlannerContent({ compact }) {
   const { user, logout } = useAuth();
   const solo = user?.id === 'device-solo';
@@ -26,23 +59,86 @@ function PlannerContent({ compact }) {
   const [notice, setNotice] = useState('');
   const [sharing, setSharing] = useState(false);
   const [visitedSharing, setVisitedSharing] = useState(false);
+  const [homeRevision, resetHome] = useState(0);
   const [active, setActive] = useState('today');
   const [visited, setVisited] = useState({ today: true });
 
+  const [page, setPage] = useState('dashboard');
+  const [menu, setMenu] = useState(false);
+  const [error, setError] = useState('');
+  const busy = useRef(false);
+  const focused = page !== 'dashboard';
+  async function navigate(next, popped = false) {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await flushDrafts();
+      setError('');
+      if (next === 'dashboard') {
+        if (!popped && history.state?.plannerPage) history.back();
+        setActive('today');
+        if (!focused) resetHome(n => n + 1);
+      } else if (!popped) {
+        history[focused ? 'replaceState' : 'pushState']({ plannerPage: next }, '');
+      }
+      setMenu(false);
+      setPage(next);
+      window.scrollTo?.(0, 0);
+    } catch (problem) {
+      if (popped && focused) history.pushState({ plannerPage: page }, '');
+      setError(problem.message || 'Save failed. Check your changes and retry.');
+    } finally { busy.current = false; }
+  }
+  useEffect(() => {
+    const pop = event => void navigate(pages[event.state?.plannerPage] ? event.state.plannerPage : 'dashboard', true);
+    window.plannerBack = () => {
+      const close = document.querySelector('[data-open="true"] [aria-label="Close drawer"]');
+      if (close) { close.click(); return true; }
+      if (menu) { setMenu(false); return true; }
+      if (focused || active !== 'today' || document.querySelector('[data-task-editor], .app-modal-layer')) {
+        void navigate('dashboard');
+        return true;
+      }
+      return false;
+    };
+    const key = event => {
+      if (event.key === 'Escape' && !document.querySelector('[role="dialog"]')) window.plannerBack();
+    };
+    window.addEventListener('popstate', pop);
+    window.addEventListener('keydown', key);
+    return () => {
+      delete window.plannerBack;
+      window.removeEventListener('popstate', pop);
+      window.removeEventListener('keydown', key);
+    };
+  });
   function openSection(id) {
     setVisited(previous => ({ ...previous, [id]: true }));
     setActive(id);
   }
 
   const loading = <p role="status">Loading…</p>;
-  const taskForm = <div className="max-w-3xl mx-auto"><TaskForm /></div>;
+  const taskForm = <div key={homeRevision} className="max-w-3xl mx-auto"><TaskForm /></div>;
   const dailyTasks = <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
     {compact && <div className="lg:col-start-2 lg:row-start-1"><TodaysTasks /></div>}
     <RoutineBlock />
     {!compact && <TodaysTasks />}
   </div>;
 
-  const content = <div className="space-y-6">
+  const content = <div className="space-y-6" data-workspace={page}>
+    {error && <p role="alert" className="text-amber-200">{error}</p>}
+    {focused ? <>
+      <div className="flex items-center gap-4">
+        <button className="rounded-xl bg-slate-800 px-4" onClick={() => navigate('dashboard')}>← Home</button>
+        <h1 className="text-xl font-semibold">{pages[page]}</h1>
+      </div>
+      <Suspense fallback={loading}>
+        {page === 'routines' && <RoutineBlock />}
+        {page === 'meetings' && <LifeMeetingPanel initiallyOpen />}
+        {page === 'planner' && <TurboWeekTracker />}
+        {(page === 'tasks' || page === 'day') && <TaskPage key={page} day={page === 'day'} />}
+      </Suspense>
+    </> : <>
       {compact && <nav aria-label="Planner views" className="flex flex-wrap gap-2">
         {sections.map(({ id, label }) => <button key={id} type="button"
           aria-pressed={active === id} onClick={() => openSection(id)}
@@ -70,9 +166,13 @@ function PlannerContent({ compact }) {
         <div hidden={compact && active !== 'week'}>
           <Suspense fallback={loading}><TurboWeekTracker /></Suspense>
         </div>}
+    </>}
     </div>;
 
   if (solo) return <main className="mx-auto max-w-7xl px-4 py-6">
+    <button aria-expanded={menu} onClick={() => setMenu(!menu)}>☰ Menu</button>
+    {menu && <nav className="grid gap-2">{Object.entries({ dashboard: 'Home', ...pages }).map(([id,label]) =>
+      <button key={id} className="text-left px-3" onClick={() => navigate(id)}>{label}</button>)}</nav>}
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-xl font-bold">Solo mode</h1>
         <p className="text-slate-300">This device only. Anyone using this app can open Solo.</p></div>
@@ -85,7 +185,7 @@ function PlannerContent({ compact }) {
     </header>
     {content}
   </main>;
-  return <Layout onGoToSection={compact ? key => openSection(key === 'planner' ? 'week' : 'today') : undefined}>
+  return <Layout onGoToSection={key => navigate(key)}>
     {content}
   </Layout>;
 }

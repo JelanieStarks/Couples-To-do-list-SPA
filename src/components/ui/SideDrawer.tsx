@@ -32,7 +32,7 @@ interface SideDrawerProps {
   onClose: () => void;
   // drawer: right-side panel; full: full-screen overlay
   variant?: 'drawer' | 'full';
-  onGoToSection?: (key: 'dashboard' | 'planner') => void;
+  onGoToSection?: (key: 'dashboard' | 'planner' | 'routines' | 'meetings' | 'tasks' | 'day') => void;
 }
 
 // 🛠 Side Drawer - Archive & Deleted Tasks Management
@@ -84,7 +84,10 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
     settings: useRef<HTMLDivElement | null>(null),
   };
 
+  const [panel, setPanel] = useState<DrawerSectionKey | 'archives' | null>(null);
+  React.useEffect(() => { if (!open) setPanel(null); }, [open]);
   const scrollToSection = (key: DrawerSectionKey) => {
+    setPanel(key);
     const ref = sectionRefs[key];
     const el = ref.current;
     if (el && typeof el.scrollIntoView === 'function') {
@@ -146,7 +149,13 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
 
   const navItems: NavItem[] = [
     { icon: LayoutGrid, label: 'Dashboard', testId: 'nav-dashboard', action: () => onGoToSection?.('dashboard'), closeAfter: true },
+    { icon: CheckCircle2, label: 'Tasks', testId: 'nav-tasks', action: () => onGoToSection?.('tasks'), closeAfter: true },
+    { icon: CalendarDays, label: 'Day calendar', testId: 'nav-day', action: () => onGoToSection?.('day'), closeAfter: true },
+    { icon: RotateCcw, label: 'Routines', testId: 'nav-routines', action: () => onGoToSection?.('routines'), closeAfter: true },
+    { icon: User2, label: 'Life Meetings', testId: 'nav-meetings', action: () => onGoToSection?.('meetings'), closeAfter: true },
     { icon: CalendarDays, label: 'Weekly Planner', testId: 'nav-planner', action: () => onGoToSection?.('planner'), closeAfter: true },
+    { icon: Inbox, label: 'Archives', testId: 'nav-archives', action: () => setPanel('archives') },
+    { icon: Inbox, label: 'Export', testId: 'nav-export', targetSection: 'export' },
     { icon: Brain, label: 'AI Import', testId: 'nav-ai', targetSection: 'ai' },
     { icon: User2, label: 'Partner', testId: 'nav-partner', targetSection: 'partner' },
     { icon: RadioTower, label: 'Sync', testId: 'nav-sync', targetSection: 'sync' },
@@ -228,7 +237,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
       data-tag="drawer-root"
     >
       {/* Backdrop only for full-screen variant */}
-      {variant === 'full' && (
+      {open && (
         <div
           className={`absolute inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
           onClick={onClose}
@@ -236,7 +245,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
         />
       )}
       {/* Drawer / Full-screen Panel */}
-      <aside data-planner-drawer
+      <aside data-planner-drawer inert={!open} data-compact={!panel}
         className={[
           'transform transition-transform duration-500 ease-[cubic-bezier(.18,.89,.32,1.05)] flex flex-col rounded-none shadow-2xl',
           variant === 'full'
@@ -282,7 +291,8 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
         {/* Scrollable content area */}
         <div className="flex-1 overflow-y-auto">
           {/* Primary Nav */}
-          <nav className={`mb-4 ${variant === 'full' ? 'px-3' : 'px-1'}`} aria-label="Primary" data-tag="drawer-nav">
+          {panel && <button className="mb-3 px-3 py-2 text-indigo-200" onClick={() => setPanel(null)}>← Menu</button>}
+          <nav hidden={!!panel} className={`mb-4 ${variant === 'full' ? 'px-3' : 'px-1'}`} aria-label="Primary" data-tag="drawer-nav">
             <ul className="space-y-1 text-sm font-medium tracking-wide" data-testid="nav-list">
               {navItems.map((item, idx) => {
                 const Icon = item.icon;
@@ -310,7 +320,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           </nav>
 
           {/* AI Import */}
-          <section ref={sectionRefs.ai} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-4 scroll-mt-6`} data-testid="drawer-ai">
+          <section hidden={panel !== 'ai'} ref={sectionRefs.ai} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-4 scroll-mt-6`} data-testid="drawer-ai">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-3 space-y-3">
               <h3 className="text-sm font-semibold text-slate-200">AI Import</h3>
               <AIImport />
@@ -318,7 +328,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           </section>
 
           {/* Export & Share */}
-          <section ref={sectionRefs.export} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-4 scroll-mt-6`} data-testid="drawer-export">
+          <section hidden={panel !== 'export'} ref={sectionRefs.export} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-4 scroll-mt-6`} data-testid="drawer-export">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-2">
               <h3 className="text-sm font-semibold text-slate-200 mb-2">Export & Share</h3>
               <div>
@@ -328,7 +338,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           </section>
 
           {/* Partner Manager (Invite code, connect form, color settings) */}
-          <section ref={sectionRefs.partner} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-partner">
+          <section hidden={panel !== 'partner'} ref={sectionRefs.partner} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-partner">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-2">
               <h3 className="text-sm font-semibold text-slate-200 mb-2">Partner & Colors</h3>
               <div>
@@ -337,7 +347,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
             </div>
           </section>
 
-          <section ref={sectionRefs.sync} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-sync">
+          <section hidden={panel !== 'sync'} ref={sectionRefs.sync} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-sync">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-2">
               <h3 className="text-sm font-semibold text-slate-200 mb-2">Peer Sync</h3>
               <div>
@@ -347,7 +357,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           </section>
 
           {/* Settings */}
-          <section ref={sectionRefs.settings} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-settings">
+          <section hidden={panel !== 'settings'} ref={sectionRefs.settings} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-settings">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-3">
               <h3 className="text-sm font-semibold text-slate-200 mb-3">Settings</h3>
               {authMode === 'supabase' && <label className="flex items-start gap-3 py-4">
@@ -471,6 +481,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
             </div>
           </section>
 
+          <div hidden={panel !== 'archives'}>
           <div className={`mt-1 mb-4 text-[10px] uppercase tracking-wider text-slate-500 font-semibold ${variant === 'full' ? 'px-3' : 'px-1'}`}>Archives</div>
 
           {/* Completed Tasks Section */}
@@ -565,10 +576,10 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           </div>
         </div>
 
-        {/* Footer (fixed at bottom of drawer) */}
-        <div className={`mt-auto pt-4 border-t border-slate-700/60 space-y-3 ${variant === 'full' ? 'px-3' : 'px-1'}`}>
+        </div>
+        <div hidden={panel !== 'archives'} className={`mt-auto pt-4 border-t border-slate-700/60 space-y-3 ${variant === 'full' ? 'px-3' : 'px-1'}`}>
           <p className="text-[10px] text-slate-500">⚠️ Deleted tasks are retained locally until permanently removed.</p>
-          <p className="text-[10px] text-slate-600">v0.1.0 • Local First</p>
+
         </div>
       </aside>
     </div>

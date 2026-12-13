@@ -8,7 +8,7 @@ const SideDrawer = lazy(() => import('./SideDrawer').then(module => ({ default: 
 
 interface LayoutProps {
   children: React.ReactNode;
-  onGoToSection?: (key: 'dashboard' | 'planner') => void;
+  onGoToSection?: (key: 'dashboard' | 'planner' | 'routines' | 'meetings' | 'tasks' | 'day') => void;
 }
 
 // ?? Main Layout - Your digital home base with style

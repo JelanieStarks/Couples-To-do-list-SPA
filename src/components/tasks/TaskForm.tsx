@@ -3,6 +3,8 @@
  * Launchpad for spinning up new tasks with clear copy and neon styling.
  * Shows a single call-to-action button that expands into the full form.
  */
+import { registerDraftFlusher } from '../../utils/draftPersistence';
+import { workspaceKey } from '../../data/deviceWorkspace';
 import React, { useState } from 'react';
 import { useTask } from '../../contexts/TaskContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,11 +12,12 @@ import { Plus, Calendar, Clock, Star, Palette } from 'lucide-react';
 import type { Priority, Assignment, TaskUrgency } from '../../types';
 
 // 📝 Task Creation Form - Where great ideas become actionable tasks
-export const TaskForm: React.FC = () => {
+export const TaskForm: React.FC<{ date?: string }> = ({ date }) => {
   const { createTask } = useTask();
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  const draftKey = workspaceKey('task-draft:' + user?.id + ':' + (date || ''), user);
+  const empty = {
     title: '',
     description: '',
     priority: 'C1' as Priority,
@@ -22,11 +25,24 @@ export const TaskForm: React.FC = () => {
     color: '#3b82f6', // Default blue
     customColor: '',
     dueDate: '',
-    scheduledDate: '',
+    scheduledDate: date || '',
     scheduledTime: '',
     dayOfWeek: '',
     repeat: '' as '' | 'daily',
+  };
+  const [formData, setFormData] = useState<typeof empty>(() => {
+    try { return JSON.parse(localStorage.getItem(draftKey) || 'null') ?? empty; }
+    catch { return empty; }
   });
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const persist = () => {
+      if (JSON.stringify(formData) === JSON.stringify(empty)) localStorage.removeItem(draftKey);
+      else localStorage.setItem(draftKey, JSON.stringify(formData));
+    };
+    try { persist(); } catch { /* Retry on navigation and surface failures. */ }
+    return registerDraftFlusher(persist);
+  }, [formData, draftKey, isOpen]);
 
   const priorityOptions = [
     { value: 'A1' as Priority, label: 'A1', description: 'URGENT! Do this NOW! 🚨', color: 'red' },
@@ -86,6 +102,7 @@ export const TaskForm: React.FC = () => {
       repeat: formData.repeat || undefined,
     });
 
+    localStorage.removeItem(draftKey);
     // Reset form
     setFormData({
       title: '',
@@ -95,7 +112,7 @@ export const TaskForm: React.FC = () => {
       color: '#3b82f6',
       customColor: '',
       dueDate: '',
-      scheduledDate: '',
+      scheduledDate: date || '',
       scheduledTime: '',
       dayOfWeek: '',
       repeat: '',
@@ -131,7 +148,7 @@ export const TaskForm: React.FC = () => {
   }
 
   return (
-    <div className="neon-hype-panel rainbow-crunch-border animate-slide-up">
+    <div data-task-editor className="neon-hype-panel rainbow-crunch-border animate-slide-up">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-3">
           <div className="p-2 rounded-lg bg-slate-800 border border-slate-600">
@@ -147,9 +164,9 @@ export const TaskForm: React.FC = () => {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Task Title */}
-        <div className="glow-field-stack">
+        <div className="task-field">
           <label htmlFor="title">What needs to be done? ✨</label>
-          <div className="glow-ambient-orb" />
+
           <input
             type="text"
             id="title"
@@ -162,9 +179,9 @@ export const TaskForm: React.FC = () => {
         </div>
 
         {/* Description */}
-        <div className="glow-field-stack">
+        <div className="task-field">
           <label htmlFor="description">Any additional details? 📝</label>
-          <div className="glow-ambient-orb" />
+
           <textarea
             id="description"
             rows={3}
@@ -359,7 +376,7 @@ export const TaskForm: React.FC = () => {
             <Plus className="h-4 w-4" />
             <span>Create Task</span>
           </button>
-          <button type="button" onClick={() => setIsOpen(false)} className="neon-action-button" data-variant="outline" data-size="sm">Cancel</button>
+          <button type="button" onClick={() => { localStorage.removeItem(draftKey); setFormData(empty); setIsOpen(false); }} className="neon-action-button" data-variant="outline" data-size="sm">Cancel</button>
         </div>
       </form>
     </div>
