@@ -32,7 +32,7 @@ const { spawn } = require('node:child_process');
     }, process.env.VITE_SUPABASE_URL);
     await context.setOffline(true);
     await page.reload();
-    await page.getByRole('button', { name: 'Open saved workspace' }).click();
+    await page.getByTestId('hamburger-btn').waitFor();
     await page.getByText('Cached task', { exact: true }).waitFor();
     await page.getByText('My Routine', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Life Meetings', exact: true }).click();
@@ -42,7 +42,7 @@ const { spawn } = require('node:child_process');
     await page.waitForFunction(() =>
       (localStorage.getItem('couples-workspace:test-household:browser-test:meeting-outbox') ?? '').includes('Written with no network'));
     await page.reload();
-    await page.getByRole('button', { name: 'Open saved workspace' }).click();
+    await page.getByTestId('hamburger-btn').waitFor();
     await page.getByRole('button', { name: 'Life Meetings', exact: true }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('textarea')].some(field => field.value === 'Written with no network'));
     console.log('Offline reload restored a cached task, opened routines, and kept the queued meeting.');
