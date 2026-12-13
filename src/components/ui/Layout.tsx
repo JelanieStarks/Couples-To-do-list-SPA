@@ -82,7 +82,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
         )}
         {showConnectionStatus && (
           <div className="px-3 py-2 rounded-full bg-slate-900 text-slate-100 text-[11px] border border-slate-700 shadow-lg">
-            {connectionLabel}
+            <span data-link-badge>{connectionLabel}</span>
           </div>
         )}
       </div>

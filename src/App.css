@@ -138,3 +138,10 @@ html[data-android] #root main [data-workspace] > section > [data-task-editor] { 
 html[data-android] #root main [data-task-editor] { margin: 0; }
 html[data-android] #root [data-tag="app-header"] > div { max-width: 100%; padding-left: 3.5rem; }
 html[data-android] #root:has([data-tag="app-header"]) > .min-h-screen { padding-top: max(.5rem, env(safe-area-inset-top)); }
+
+html[data-android] #root .fixed:has([data-link-badge]) > div:has([data-link-badge]) { display: none; }
+html[data-android] #root [data-tag="app-header"] { min-height: 3.5rem; }
+html[data-android] #root main:has([data-workspace]) > div { padding-inline: 0; }
+html[data-android] #root main [data-workspace] > div > [data-task-editor] { width: 100%; }
+html[data-android] #root main [data-task-editor] :is(input, textarea) { min-width: 0; }
+html[data-android] #root [data-tag="hamburger"] { position: absolute; }

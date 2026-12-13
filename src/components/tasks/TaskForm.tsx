@@ -140,7 +140,7 @@ export const TaskForm: React.FC<{ date?: string }> = ({ date }) => {
       <button onClick={() => setIsOpen(true)} className="w-full neon-action-button" data-size="lg">
         <Plus className="h-5 w-5" />
         <span className="flex flex-col items-start leading-tight">
-          <span className="font-semibold tracking-wide">Add New Task</span>
+          <span className="font-semibold tracking-wide">{formData.title || formData.description ? 'Resume task draft' : 'Add New Task'}</span>
           <span className="text-[10px] opacity-80 normal-case font-normal">🤖 Tell Jarvis what needs doing!</span>
         </span>
       </button>
