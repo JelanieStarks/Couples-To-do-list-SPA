@@ -53,3 +53,25 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #9ca3af; /* gray-400 */
 }
+
+/* Keep the panel surface and field borders. Remove the decorative outer stroke. */
+main .rainbow-crunch-border::after { content: none; }
+main .neon-hype-panel { border: 0; box-shadow: none; }
+#root :is(.neon-action-button, .neon-icon-button, nav button, main button:not(.absolute)) {
+  min-block-size: clamp(2.75rem, 2.5rem + 1vw, 3.25rem);
+  min-inline-size: 2.75rem;
+  max-inline-size: 100%;
+}
+#root :is(.neon-action-button, nav button) {
+  font-size: clamp(.96rem, .9rem + .25vw, 1.1rem);
+  white-space: normal;
+  line-height: 1.3;
+}
+#root main :is(input, textarea, select) { font-size: max(1rem, 16px); }
+#root :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  #root main > .max-w-\[80vw\] { max-width: 100%; }
+}

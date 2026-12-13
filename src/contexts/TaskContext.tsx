@@ -120,11 +120,12 @@ export const useTask = () => {
 // Added optional initialTasks for deterministic tests (prevents flaky async seeding in tests)
 export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: Task[] }> = ({ children, initialTasks }) => {
   const { user, partner, cloudReady, checkCloudSession, requestMagicLinkForSync } = useAuth();
+  const solo = user?.id === 'device-solo';
   const taskKey = workspaceKey(STORAGE_KEYS.TASKS, user);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [cachedPartnerId, setCachedPartnerId] = useState<string | undefined>(() => {
-    if (typeof window === 'undefined') return undefined;
+    if (solo || typeof window === 'undefined') return undefined;
     try {
       const stored = storage.get<any>(STORAGE_KEYS.PARTNER);
       return stored?.id as string | undefined;
@@ -149,7 +150,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
   const lastLanRemoteRef = React.useRef<PeerSignal | null>(null);
   const lastSnapshotsRef = React.useRef<{ server: string; storage: string; broadcast: string; supabase: string }>({ server: '', storage: '', broadcast: '', supabase: '' });
   const supabase = React.useMemo(() => getSupabaseClient(), []);
-  const supabaseSyncEnabled = React.useMemo(() => isSupabaseSyncEnabled(), []);
+  const supabaseSyncEnabled = React.useMemo(() => !solo && isSupabaseSyncEnabled(), [solo]);
   const requestCloudSyncRef = React.useRef<(() => Promise<SyncResult>) | null>(null);
   const lastSupabaseDbFingerprintRef = React.useRef<string>('');
   const [supabaseStatus, setSupabaseStatus] = useState<SupabaseStatus>(() => ({
@@ -165,11 +166,12 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     } else if (typeof window !== 'undefined') {
       seedTasks = storage.get<Task[]>(taskKey) ?? [];
     }
-    taskDocRef.current = new TaskDoc({ initialTasks: seedTasks });
+    taskDocRef.current = new TaskDoc({ initialTasks: seedTasks, storageKey: workspaceKey(STORAGE_KEYS.TASKS_YDOC, user) });
     if (user?.householdId) taskDocRef.current.mergeExternal(pendingTaskVersions(user));
   }
 
   React.useEffect(() => {
+    if (solo) return;
     if (partner?.id) {
       setCachedPartnerId(partner.id);
       return;
@@ -184,7 +186,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     } catch {
       setCachedPartnerId(undefined);
     }
-  }, [partner?.id]);
+  }, [partner?.id, solo]);
 
   const partnerId = partner?.id ?? cachedPartnerId;
   const roomId = React.useMemo(() => deriveRoomId(user?.id, partnerId), [user?.id, partnerId]);
@@ -234,7 +236,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
       serverSyncRef.current = null;
     }
 
-    if (!baseUrl || !roomId) {
+    if (solo || !baseUrl || !roomId) {
       return;
     }
 
@@ -368,7 +370,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     // Broadcast change to other tabs/windows so passive listeners stay in sync
     try {
       if (!bcRef.current && typeof BroadcastChannel !== 'undefined') {
-        bcRef.current = new BroadcastChannel('tasks-sync');
+        bcRef.current = new BroadcastChannel('tasks-sync:' + taskKey);
       }
       bcRef.current?.postMessage({
         type: 'tasks-updated',
@@ -400,7 +402,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     let bc: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== 'undefined') {
       try {
-        bc = new BroadcastChannel('tasks-sync');
+        bc = new BroadcastChannel('tasks-sync:' + taskKey);
         bc.onmessage = (ev: MessageEvent) => {
           const data = ev.data as { type?: string; sourceId?: string; tasks?: Task[] };
           if (!data || data.type !== 'tasks-updated') return;
@@ -761,6 +763,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
   };
 
   const syncNow = async (): Promise<SyncResult> => {
+    if (solo) return { ok: true, cloud: false, message: 'Solo mode • This device only', count: tasks.length };
     const result = await syncTaskStore();
     const settings = storage.get<any>(STORAGE_KEYS.SETTINGS) || {};
     if (settings.googleCalendar?.syncEnabled && settings.googleCalendar?.connectStatus === 'ready') {

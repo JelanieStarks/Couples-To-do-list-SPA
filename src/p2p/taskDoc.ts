@@ -53,7 +53,10 @@ export class TaskDoc {
   private listeners = new Set<TaskListener>();
   private isHydrated = false;
 
-  constructor(options: { guid?: string; initialTasks?: Task[] } = {}) {
+  private readonly storageKey: string;
+
+  constructor(options: { storageKey?: string; guid?: string; initialTasks?: Task[] } = {}) {
+    this.storageKey = options.storageKey ?? DOC_STORAGE_KEY;
     this.doc = new Y.Doc(options.guid ? { guid: options.guid } : undefined);
     this.tasksMap = this.doc.getMap<Task>(TASKS_MAP_KEY);
     this.orderCounters = this.doc.getMap<number>(ORDER_COUNTERS_KEY);
@@ -250,7 +253,7 @@ export class TaskDoc {
 
   private hydrateFromDisk(): void {
     try {
-      const raw = storage.get<number[]>(DOC_STORAGE_KEY);
+      const raw = storage.get<number[]>(this.storageKey);
       const update = deserializeSnapshot(raw);
       if (update) {
         Y.applyUpdate(this.doc, update);
@@ -264,7 +267,7 @@ export class TaskDoc {
   private persistSnapshot(): void {
     try {
       const snapshot = Y.encodeStateAsUpdate(this.doc);
-      storage.set(DOC_STORAGE_KEY, serializeSnapshot(snapshot));
+      storage.set(this.storageKey, serializeSnapshot(snapshot));
     } catch (error) {
       console.error('[TaskDoc] Failed to persist doc snapshot', error);
     }

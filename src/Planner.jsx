@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuth } from './contexts/AuthContext';
-import { TaskProvider } from './contexts/TaskContext';
+import { TaskProvider, useTask } from './contexts/TaskContext';
 import { Layout } from './components/ui/Layout';
 import { TaskForm } from './components/tasks/TaskForm';
 import { RoutineBlock } from './components/tasks/RoutineBlock';
@@ -19,6 +19,10 @@ const sections = [
 ];
 
 function PlannerContent({ compact }) {
+  const { user, logout } = useAuth();
+  const solo = user?.id === 'device-solo';
+  const { saveAndSync } = useTask();
+  const [notice, setNotice] = useState('');
   const [sharing, setSharing] = useState(false);
   const [visitedSharing, setVisitedSharing] = useState(false);
   const [active, setActive] = useState('today');
@@ -37,8 +41,7 @@ function PlannerContent({ compact }) {
     {!compact && <TodaysTasks />}
   </div>;
 
-  return <Layout onGoToSection={compact ? key => openSection(key === 'planner' ? 'week' : 'today') : undefined}>
-    <div className="space-y-6">
+  const content = <div className="space-y-6">
       {compact && <nav aria-label="Planner views" className="flex flex-wrap gap-2">
         {sections.map(({ id, label }) => <button key={id} type="button"
           aria-pressed={active === id} onClick={() => openSection(id)}
@@ -48,10 +51,10 @@ function PlannerContent({ compact }) {
       </nav>}
       <div hidden={compact && active !== 'today'} className="space-y-6">
         {taskForm}
-        <button type="button" className="neon-action-button" data-variant="outline" aria-expanded={sharing}
+        {!solo && <button type="button" className="neon-action-button" data-variant="outline" aria-expanded={sharing}
           onClick={() => { setVisitedSharing(true); setSharing(open => !open); }}>
           Share tasks
-        </button>
+        </button>}
         {visitedSharing && <div hidden={!sharing}>
           <Suspense fallback={loading}><ShareTasks /></Suspense>
         </div>}
@@ -66,7 +69,23 @@ function PlannerContent({ compact }) {
         <div hidden={compact && active !== 'week'}>
           <Suspense fallback={loading}><TurboWeekTracker /></Suspense>
         </div>}
-    </div>
+    </div>;
+
+  if (solo) return <main className="mx-auto max-w-7xl px-4 py-6">
+    <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div><h1 className="text-xl font-bold">Solo mode</h1>
+        <p className="text-slate-300">This device only. Anyone using this app can open Solo.</p></div>
+      <button type="button" className="neon-action-button" onClick={async () => {
+        const result = await saveAndSync();
+        setNotice(result.ok ? 'Saved on this device.' : result.message);
+      }}>Save locally</button>
+      {notice && <p role="status">{notice}</p>}
+      <button type="button" className="neon-action-button" onClick={logout}>Exit Solo / Sign in</button>
+    </header>
+    {content}
+  </main>;
+  return <Layout onGoToSection={compact ? key => openSection(key === 'planner' ? 'week' : 'today') : undefined}>
+    {content}
   </Layout>;
 }
 

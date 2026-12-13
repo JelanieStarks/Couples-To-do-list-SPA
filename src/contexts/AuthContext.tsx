@@ -174,7 +174,7 @@ export const AuthProvider: React.FC<{
     if (initialUser || authMode === 'demo' || !supabase) return;
     let active = true;
     const unlockTimer = window.setTimeout(() => {
-      if (active && readDeviceWorkspace(backend)) setAuthState(previous => ({ ...previous, isLoading: false }));
+      if (active) setAuthState(previous => ({ ...previous, isLoading: false }));
     }, 3000);
 
     const callback = finishSocialSignIn(supabase);
@@ -194,10 +194,12 @@ export const AuthProvider: React.FC<{
       if (!active) return;
       if (error) {
         setAuthError(error.message);
-        setAuthState({ user: null, partner: null, isAuthenticated: false, isLoading: false });
+        setAuthState(previous => ({ ...previous, isLoading: false }));
         return;
       }
       void hydrateSession(data.session);
+    }).catch(() => {
+      if (active) setAuthState(previous => ({ ...previous, isLoading: false }));
     });
     else setAuthState(previous => ({ ...previous, isLoading: false }));
 
@@ -443,3 +445,25 @@ export const AuthProvider: React.FC<{
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+const soloUser: User = {
+  id: 'device-solo', name: 'Solo', color: '#818cf8', inviteCode: '',
+  createdAt: new Date(0).toISOString(),
+};
+
+// Keep late session callbacks outside the local planner.
+export function SoloProvider({ children, close }: { children: React.ReactNode; close: () => void }) {
+  const parent = useAuth();
+  const unavailable = async (): Promise<never> => { throw new Error('Sign in to use account features.'); };
+  const value: AuthContextType = {
+    ...parent, user: soloUser, partner: null, authMode: 'demo', isLoading: false,
+    isAuthenticated: false, cloudReady: false, reauthRequired: false,
+    offlineAvailable: false, authError: null, authNotice: null, magicLinkNotice: null,
+    socialLinkFeedback: null, logout: close, openOfflineWorkspace: close,
+    checkCloudSession: async () => 'offline', requestMagicLinkForSync: async () => false,
+    linkPartner: async () => false, unlinkPartner: () => {}, updateUser: () => {},
+    login: unavailable, signIn: unavailable, signUp: unavailable,
+    changePassword: unavailable, resetPassword: unavailable,
+  };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
