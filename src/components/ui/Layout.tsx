@@ -8,12 +8,12 @@ const SideDrawer = lazy(() => import('./SideDrawer').then(module => ({ default: 
 
 interface LayoutProps {
   children: React.ReactNode;
-  onGoToSection?: (key: 'dashboard' | 'planner') => void;
+  onGoToSection?: (key: 'dashboard' | 'planner' | 'routines' | 'meetings' | 'tasks' | 'day') => void;
 }
 
 // ?? Main Layout - Your digital home base with style
 export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
-  const { user, partner, logout, magicLinkNotice, socialLinkFeedback, authMode, cloudReady } = useAuth();
+  const { user, partner, logout, magicLinkNotice, socialLinkFeedback, authMode, autoReconnect, cloudReady } = useAuth();
   const { saveAndSync, peerSync, supabaseStatus = { enabled: false, hasClient: false, householdId: null } } = useTask();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerVisited, setDrawerVisited] = useState(false);
@@ -60,9 +60,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
       setSyncMessage((error as Error).message);
     } finally { setSyncBusy(false); }
   };
-  const cloudMessage = supabaseStatus.phase === 'saving' ? 'Saving to database.'
+  const cloudMessage = !cloudReady ? '' : supabaseStatus.phase === 'saving' ? 'Saving to database.'
     : supabaseStatus.lastError ? `Changes pending: ${supabaseStatus.lastError}`
-    : supabaseStatus.lastSavedAt ? `Saved to database � ${supabaseStatus.taskCount ?? 0} tasks � ${new Date(supabaseStatus.lastSavedAt).toLocaleTimeString()}` : '';
+    : supabaseStatus.lastSavedAt ? `Saved to database · ${supabaseStatus.taskCount ?? 0} tasks · ${new Date(supabaseStatus.lastSavedAt).toLocaleTimeString()}` : '';
 
   const hasPartnerLink = Boolean(partner);
   const isPeerConnected = peerSync.status.state === 'connected';
@@ -82,7 +82,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
         )}
         {showConnectionStatus && (
           <div className="px-3 py-2 rounded-full bg-slate-900 text-slate-100 text-[11px] border border-slate-700 shadow-lg">
-            {connectionLabel}
+            <span data-link-badge>{connectionLabel}</span>
           </div>
         )}
       </div>
@@ -109,7 +109,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
               <img src={appLogo} alt="" className="hidden sm:block h-12 w-12 rounded-xl" />
               <div className="hidden sm:block">
                 <h1 className="text-xl font-bold text-slate-100 tracking-wide">
-                  Couples To-Do
+                  Couples2Do
                 </h1>
                 <p className="text-[10px] text-slate-400 tracking-wide">
                   ?? Jarvis-level organization
@@ -131,19 +131,19 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
                 <div className="text-right" data-tag="user-identifiers">
                   <p className="text-sm font-medium text-slate-100 leading-tight">{user?.name}</p>
                   <p className="text-[10px] text-slate-500 flex items-center gap-2 flex-wrap">
-                    Code: <span className="font-mono bg-slate-800 px-1 rounded border border-slate-600">{user?.inviteCode}</span>
+                    <span className="hidden sm:contents">Code: <span className="font-mono bg-slate-800 px-1 rounded border border-slate-600">{user?.inviteCode}</span>
                     <button
                       type="button"
                       onClick={copyInvite}
                       className="px-2 py-[2px] rounded border border-slate-600 text-slate-300 hover:border-indigo-400 hover:text-white transition"
                       title="Copy invite code"
                       data-testid="copy-invite"
-                    >Copy</button>
+                    >Copy</button></span>
                     <button
                       type="button"
                       onClick={() => void handleSync()}
                       disabled={syncBusy}
-                      className={`px-2 py-[2px] rounded border transition ${syncOk ? 'border-emerald-500 text-emerald-300' : 'border-slate-600 text-slate-300 hover:border-indigo-400 hover:text-white'}`}
+                      className={`hidden sm:inline-flex px-2 py-[2px] rounded border transition ${syncOk ? 'border-emerald-500 text-emerald-300' : 'border-slate-600 text-slate-300 hover:border-indigo-400 hover:text-white'}`}
                       title="Sync now"
                       data-testid="sync-now"
                     >{syncBusy ? 'Syncing.' : 'Sync'}</button>
@@ -177,7 +177,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onGoToSection }) => {
           {socialLinkFeedback && <p role={socialLinkFeedback.ok ? 'status' : 'alert'}
           className="mb-4 rounded-lg border border-slate-600 p-3">{socialLinkFeedback.message}</p>}
         {authMode === 'supabase' && !cloudReady && <p role="status" className="mb-4 rounded-lg border border-slate-600 p-3">
-          Using your saved workspace. Save &amp; Sync checks the cloud connection.
+          Working locally. {autoReconnect ? 'Automatic reconnect is on.' : 'Tap Save & Sync when you’re ready to reconnect.'}
         </p>}
         {children}
         </div>

@@ -100,7 +100,7 @@ export const DbzHeartLoginGate: React.FC = () => {
               <Heart className="h-14 w-14 text-pink-300 drop-shadow" />
             </div>
             <h1 className="text-4xl md:text-5xl font-extrabold tracking-wide bg-gradient-to-r from-indigo-300 via-fuchsia-300 to-pink-300 bg-clip-text text-transparent mb-3">
-              Couples To-Do
+              Couples2Do
             </h1>
             <p className="text-slate-300 text-base md:text-lg tracking-wide">
               Plan the week. Share the load. Protect the peace. 💞

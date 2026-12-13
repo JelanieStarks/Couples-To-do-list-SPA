@@ -19,11 +19,7 @@ export const TaskFilterMenu: React.FC<TaskFilterMenuProps> = ({ className }) => 
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const menuId = useId();
-  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number; width: number }>({
-    top: 0,
-    left: 0,
-    width: 320,
-  });
+  const [position, setPosition] = useState<React.CSSProperties>({});
 
   // Close on outside click / Escape
   useEffect(() => {
@@ -49,16 +45,29 @@ export const TaskFilterMenu: React.FC<TaskFilterMenuProps> = ({ className }) => 
 
   useEffect(() => {
     if (!open || typeof window === 'undefined' || !btnRef.current) return;
-    const rect = btnRef.current.getBoundingClientRect();
-    const gutter = 12;
-    const preferredWidth = 360;
-    const maxWidth = Math.min(preferredWidth, window.innerWidth - gutter * 2);
-    const left = Math.min(
-      Math.max(rect.left + rect.width - maxWidth, gutter),
-      window.innerWidth - maxWidth - gutter,
-    );
-    const top = Math.min(rect.bottom + gutter, window.innerHeight - gutter);
-    setMenuPosition({ top, left, width: maxWidth });
+    const viewport = window.visualViewport;
+    const fit = () => {
+      if (!btnRef.current) return;
+      const rect = btnRef.current.getBoundingClientRect();
+      const w = viewport?.width ?? window.innerWidth;
+      const h = viewport?.height ?? window.innerHeight;
+      const x = viewport?.offsetLeft ?? 0;
+      const y = viewport?.offsetTop ?? 0;
+      const width = Math.min(380, w - 24);
+      const maxHeight = Math.min(h - 24, 540);
+      const left = w < 600 ? x + (w - width) / 2 : Math.max(x + 12, Math.min(rect.right - width, x + w - width - 12));
+      const top = w < 600 ? y + (h - maxHeight) / 2 : Math.max(y + 12, Math.min(rect.bottom + 8, y + h - maxHeight - 12));
+      setPosition({ top, left, width, maxHeight });
+    };
+    fit();
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    window.addEventListener('resize', fit);
+    return () => {
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+      window.removeEventListener('resize', fit);
+    };
   }, [open]);
 
   const update = (patch: Partial<TaskViewFilter>) => setFilter(patch);
@@ -85,7 +94,7 @@ export const TaskFilterMenu: React.FC<TaskFilterMenuProps> = ({ className }) => 
         Filter
         {hasActiveFilters && (
           <span className="ml-1 inline-flex items-center justify-center text-[10px] rounded-full bg-indigo-600 text-white px-1.5 py-0.5">
-            •
+            {[!!filter.query, filter.assignment !== 'any', filter.priorityGroup !== 'all', filter.hideCompleted].filter(Boolean).length}
           </span>
         )}
       </button>
@@ -98,7 +107,7 @@ export const TaskFilterMenu: React.FC<TaskFilterMenuProps> = ({ className }) => 
             role="dialog"
             aria-label="Task filters"
             className="fixed z-[10000] rounded-2xl border border-slate-700/60 bg-slate-950/95 backdrop-blur-md shadow-[0_20px_60px_rgba(76,29,149,0.35)] p-4 space-y-4 max-h-[70vh] overflow-y-auto"
-            style={{ top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }}
+            style={position} data-filter-panel
           >
             <div className="flex items-center justify-between">
               <div>
@@ -181,6 +190,12 @@ export const TaskFilterMenu: React.FC<TaskFilterMenuProps> = ({ className }) => 
                   <span className="text-xs text-slate-200">Hide</span>
                 </label>
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="neon-action-button" disabled={!hasActiveFilters}
+                onClick={() => update({ query: '', assignment: 'any', priorityGroup: 'all', hideCompleted: false })}>Reset</button>
+              <button type="button" className="neon-action-button" data-variant="primary"
+                onClick={() => { setOpen(false); btnRef.current?.focus(); }}>Done</button>
             </div>
           </div>,
           document.body,

@@ -3,6 +3,7 @@
  * What: small placeholder panel for daily routines.
  * How: drop inside the dashboard to reserve space for routine blocks.
  */
+import { registerDraftFlusher } from '../../utils/draftPersistence';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarCheck, Pencil } from 'lucide-react';
@@ -59,11 +60,19 @@ export const RoutineBlock: React.FC = () => {
     const result = saveRoutine(activeMember, draftBlocks);
     if ('error' in result) {
       setDraftError(result.error);
-      return;
+      return result.error;
     }
     setDraftError(null);
     setIsEditing(false);
   };
+
+  React.useEffect(() => {
+    if (!isEditing) return;
+    return registerDraftFlusher(() => {
+      const problem = saveBlocks();
+      if (problem) throw new Error(problem);
+    });
+  });
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!canSwipe) return;
@@ -89,6 +98,10 @@ export const RoutineBlock: React.FC = () => {
 
   return (
     <section className="neon-hype-panel rainbow-crunch-border">
+      {members.length > 1 && <div className="mb-3 flex flex-wrap gap-2">
+        {members.map((member, index) => <button key={member.id} aria-pressed={index === activeIndex}
+          className="rounded-lg px-4 aria-pressed:bg-indigo-600" onClick={() => setActiveIndex(index)}>{member.name}</button>)}
+      </div>}
       <div
         className="flex items-center gap-3 mb-3 cursor-pointer"
         onClick={openEditor}

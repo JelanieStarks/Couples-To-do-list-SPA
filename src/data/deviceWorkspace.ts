@@ -20,6 +20,7 @@ export function forgetDeviceWorkspace() {
 }
 
 export function workspaceKey(key: string, user?: User | null): string {
+  if (user?.id === 'device-solo') return prefix + 'solo:' + key;
   if (!user?.householdId) return key;
   return prefix + user.householdId + ':' + user.id + ':' + key;
 }

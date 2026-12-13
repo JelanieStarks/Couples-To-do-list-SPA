@@ -3,7 +3,7 @@ name: Build Windows Installer
 on:
   workflow_dispatch:
   push:
-    branches: [codex/desktop-parity-fixes, codex/life-meeting-sync-hotfix]
+    branches: [fix/solo-offline-planner, codex/desktop-parity-fixes, codex/life-meeting-sync-hotfix]
   pull_request:
     branches: [main]
 
@@ -25,6 +25,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - if: github.ref == 'refs/heads/fix/solo-offline-planner'
+        run: npm update ws --package-lock-only --ignore-scripts
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck

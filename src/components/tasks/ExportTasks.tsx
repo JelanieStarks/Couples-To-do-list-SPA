@@ -134,16 +134,16 @@ export const ExportTasks: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900">Export & Share</h3>
-        <span className="text-sm text-gray-500">🖨️ Print or ✉️ Email your plan</span>
+    <div className="rounded-xl text-slate-100 p-2">
+      <div className="grid gap-1 mb-4">
+        <h3 className="text-lg font-semibold text-slate-100">Export & Share</h3>
+        <span className="text-sm text-slate-400">🖨️ Print or ✉️ Email your plan</span>
       </div>
-      <p className="text-sm text-gray-600 mb-4">Creates a clean black-on-white list grouped by day. Great for fridge doors and inboxes.</p>
-      <div className="btn-row">
-        <button className="btn-secondary" onClick={onPrint}>🖨️ Print Tasks</button>
-        <button className="btn-secondary" onClick={onEmailDraft}>✉️ Email Draft</button>
-        <button className="btn-secondary" onClick={onCopyEmail}>📋 Copy Email Body</button>
+      <p className="text-sm text-slate-300 mb-4">Creates a clean black-on-white list grouped by day. Great for fridge doors and inboxes.</p>
+      <div className="grid gap-2">
+        <button className="neon-action-button" onClick={onPrint}>🖨️ Print Tasks</button>
+        <button className="neon-action-button" onClick={onEmailDraft}>✉️ Email Draft</button>
+        <button className="neon-action-button" onClick={onCopyEmail}>📋 Copy Email Body</button>
       </div>
     </div>
   );

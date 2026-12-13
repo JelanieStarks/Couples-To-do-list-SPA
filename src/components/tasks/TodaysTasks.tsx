@@ -116,7 +116,7 @@ export const TodaysTasks: React.FC = () => {
   return (
     <div className="neon-hype-panel rainbow-crunch-border">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="today-heading flex flex-wrap gap-3 items-center justify-between mb-5">
         <div className="flex items-center space-x-3">
             <div className="p-2 rounded-lg bg-slate-800 border border-slate-600">
               <Clock className="h-6 w-6 text-indigo-400" />

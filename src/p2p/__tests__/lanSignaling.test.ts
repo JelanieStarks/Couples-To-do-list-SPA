@@ -147,10 +147,11 @@ describe('LAN signaling server (invite-only dance floor)', () => {
     await waitForEvent(guestSocket, 'open', 'Guest entrance');
     console.info('🕺 Guest just moonwalked through the door.');
 
+    // Both messages can arrive in a single socket read. Listen before registering.
+    const registration = waitForMessage(guestSocket, 'Guest registration', m => m.type === 'status' && m.message === 'guest-registered');
+    const incomingOffer = waitForMessage(guestSocket, 'Offer reception', m => m.type === 'host-offer');
     guestSocket.send(JSON.stringify({ type: 'register-guest', roomId: ROOM_ID }));
-    await waitForMessage(guestSocket, 'Guest registration', (m) => m.type === 'status' && m.message === 'guest-registered');
-
-    const offer = await waitForMessage(guestSocket, 'Offer reception', (m) => m.type === 'host-offer');
+    const [, offer] = await Promise.all([registration, incomingOffer]);
     expect(offer.payload).toBe(HOST_OFFER);
     console.info('📡 Guest caught the host offer and is crafting a sassy reply.');
 

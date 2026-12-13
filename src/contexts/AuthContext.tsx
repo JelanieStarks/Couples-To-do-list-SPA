@@ -23,7 +23,11 @@ interface AuthNotice {
 
 interface AuthContextType extends AuthState {
   authMode: AuthMode;
+  accountVerified: boolean;
   cloudReady: boolean;
+  pauseCloud: () => void;
+  autoReconnect: boolean;
+  setAutoReconnect: (value: boolean) => void;
   reauthRequired: boolean;
   offlineAvailable: boolean;
   openOfflineWorkspace: () => void;
@@ -89,7 +93,22 @@ export const AuthProvider: React.FC<{
   );
 
   const backend = getSupabaseEnv().url;
-  const [cloudReady, setCloudReady] = useState(false);
+  const [connected, setCloudReady] = useState(false);
+  const [autoReconnect, setAuto] = useState(() => storage.get<boolean>('couples-auto-reconnect') === true);
+  const setAutoReconnect = (value: boolean) => {
+    storage.set('couples-auto-reconnect', value);
+    setAuto(value);
+  };
+  const [paused, setPaused] = useState(() => storage.get<boolean>('couples-sync-paused') === true);
+  const pauseCloud = useCallback(() => {
+    storage.set('couples-sync-paused', true);
+    setPaused(true);
+  }, []);
+  const resumeCloud = () => {
+    storage.remove('couples-sync-paused');
+    setPaused(false);
+  };
+  const cloudReady = connected && !paused && navigator.onLine !== false;
   const [reauthRequired, setReauthRequired] = useState(false);
   const localOwner = React.useRef<string | null>(sessionStorage.getItem(reconnectOwnerKey));
   const activeAccount = React.useRef<string | null>(null);
@@ -98,12 +117,13 @@ export const AuthProvider: React.FC<{
   const openOfflineWorkspace = useCallback(() => {
     const saved = readDeviceWorkspace(backend);
     if (!saved) return;
+    pauseCloud();
     localOwner.current = saved.user.id;
     activeAccount.current = saved.user.id;
     setCloudReady(false);
     setReauthRequired(false);
     setAuthState({ user: saved.user, partner: saved.partner, isAuthenticated: true, isLoading: false });
-  }, [backend]);
+  }, [backend, pauseCloud]);
 
   const [authState, setAuthState] = useState<AuthState>(() => {
     if (initialUser) {
@@ -132,6 +152,7 @@ export const AuthProvider: React.FC<{
     if (!supabase || authMode !== 'supabase') return;
     const epoch = authEpoch.current;
     if (!session) {
+      if (activeAccount.current) pauseCloud();
       setCloudReady(false);
       if (!activeAccount.current) setAuthState({ user: null, partner: null, isAuthenticated: false, isLoading: false });
       else setAuthState(previous => ({ ...previous, isLoading: false }));
@@ -168,14 +189,17 @@ export const AuthProvider: React.FC<{
       setAuthError((error as Error).message);
       setAuthState(previous => ({ ...previous, isLoading: false }));
     }
-  }, [authMode, backend, supabase]);
+  }, [authMode, backend, supabase, pauseCloud]);
 
   useEffect(() => {
     if (initialUser || authMode === 'demo' || !supabase) return;
     let active = true;
-    const unlockTimer = window.setTimeout(() => {
-      if (active && readDeviceWorkspace(backend)) setAuthState(previous => ({ ...previous, isLoading: false }));
-    }, 3000);
+    const fallback = () => {
+      if (!active || activeAccount.current) return;
+      if (readDeviceWorkspace(backend)) openOfflineWorkspace();
+      else setAuthState(previous => ({ ...previous, isLoading: false }));
+    };
+    const unlockTimer = window.setTimeout(fallback, 3000);
 
     const callback = finishSocialSignIn(supabase);
     if (callback) {
@@ -194,12 +218,15 @@ export const AuthProvider: React.FC<{
       if (!active) return;
       if (error) {
         setAuthError(error.message);
-        setAuthState({ user: null, partner: null, isAuthenticated: false, isLoading: false });
+        fallback();
         return;
       }
-      void hydrateSession(data.session);
+      if (data.session) void hydrateSession(data.session).then(ok => { if (!ok) fallback(); });
+      else { window.clearTimeout(unlockTimer); setAuthState(previous => ({ ...previous, isLoading: false })); }
+    }).catch(() => {
+      fallback();
     });
-    else setAuthState(previous => ({ ...previous, isLoading: false }));
+    else fallback();
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active && navigator.onLine !== false) void hydrateSession(session);
@@ -210,7 +237,7 @@ export const AuthProvider: React.FC<{
       window.clearTimeout(unlockTimer);
       listener.subscription.unsubscribe();
     };
-  }, [authMode, backend, hydrateSession, initialUser, supabase]);
+  }, [authMode, backend, hydrateSession, initialUser, supabase, openOfflineWorkspace]);
 
   const login = async (name: string, email?: string) => {
     if (authMode !== 'demo') throw new Error('Use email and password to sign in.');
@@ -279,6 +306,7 @@ export const AuthProvider: React.FC<{
     authEpoch.current++;
     activeAccount.current = null;
     localOwner.current = null;
+    resumeCloud();
     forgetDeviceWorkspace();
     sessionStorage.removeItem(reconnectOwnerKey);
     setCloudReady(false);
@@ -359,7 +387,7 @@ export const AuthProvider: React.FC<{
     }
   };
 
-  const checkCloudSession = async (): Promise<'ready' | 'restored' | 'offline' | 'sign-in'> => {
+  const probeCloud = async (): Promise<'ready' | 'restored' | 'offline' | 'sign-in'> => {
     if (!supabase || !backend || navigator.onLine === false) return 'offline';
     const { publishableKey } = getSupabaseEnv();
     try {
@@ -404,6 +432,42 @@ export const AuthProvider: React.FC<{
     });
   };
 
+  const checkCloudSession = async () => {
+    const epoch = authEpoch.current;
+    const result = await probeCloud();
+    if (epoch !== authEpoch.current) return 'offline' as const;
+    if (result === 'ready' || result === 'restored') resumeCloud();
+    else pauseCloud();
+    return result;
+  };
+
+  useEffect(() => {
+    if (authMode !== 'supabase' || !authState.user) return;
+    if (navigator.onLine === false) pauseCloud();
+    window.addEventListener('offline', pauseCloud);
+    return () => window.removeEventListener('offline', pauseCloud);
+  }, [authMode, authState.user, pauseCloud]);
+
+  const latestCheck = React.useRef(checkCloudSession);
+  useEffect(() => { latestCheck.current = checkCloudSession; });
+  useEffect(() => {
+    if (!autoReconnect || !paused || !authState.user || reauthRequired || authMode !== 'supabase') return;
+    let busy = false;
+    const retry = async () => {
+      if (busy || navigator.onLine === false || document.hidden) return;
+      busy = true;
+      try { await latestCheck.current(); } finally { busy = false; }
+    };
+    const timer = window.setInterval(retry, 30000);
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [autoReconnect, paused, authState.user?.id, reauthRequired, authMode]);
+
   const changePassword = async (password: string) => {
     if (!supabase || authMode !== 'supabase') throw new Error('Password changes require Supabase authentication.');
     if (password.length < 8) throw new Error('Password must be at least 8 characters.');
@@ -419,7 +483,7 @@ export const AuthProvider: React.FC<{
   const value: AuthContextType = {
     ...authState,
     authMode,
-    cloudReady,
+    accountVerified: connected, cloudReady, pauseCloud, autoReconnect, setAutoReconnect,
     reauthRequired,
     offlineAvailable: Boolean(readDeviceWorkspace(backend)),
     openOfflineWorkspace,
@@ -443,3 +507,25 @@ export const AuthProvider: React.FC<{
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+const soloUser: User = {
+  id: 'device-solo', name: 'Solo', color: '#818cf8', inviteCode: '',
+  createdAt: new Date(0).toISOString(),
+};
+
+// Keep late session callbacks outside the local planner.
+export function SoloProvider({ children, close }: { children: React.ReactNode; close: () => void }) {
+  const parent = useAuth();
+  const unavailable = async (): Promise<never> => { throw new Error('Sign in to use account features.'); };
+  const value: AuthContextType = {
+    ...parent, accountVerified: false, pauseCloud: () => {}, user: soloUser, partner: null, authMode: 'demo', isLoading: false,
+    isAuthenticated: false, cloudReady: false, reauthRequired: false,
+    offlineAvailable: false, authError: null, authNotice: null, magicLinkNotice: null,
+    socialLinkFeedback: null, logout: close, openOfflineWorkspace: close,
+    checkCloudSession: async () => 'offline', requestMagicLinkForSync: async () => false,
+    linkPartner: async () => false, unlinkPartner: () => {}, updateUser: () => {},
+    login: unavailable, signIn: unavailable, signUp: unavailable,
+    changePassword: unavailable, resetPassword: unavailable,
+  };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}

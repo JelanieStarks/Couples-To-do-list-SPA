@@ -110,9 +110,9 @@ export const TurboWeekTracker: React.FC = () => {
         </div>
 
         {/* Navigation */}
-  <div className="flex flex-wrap items-center gap-2 sm:gap-3 justify-start sm:justify-end w-full sm:w-auto">
+  <div className="week-controls flex flex-wrap items-center gap-2 sm:gap-3 justify-start sm:justify-end w-full sm:w-auto">
           <button
-            onClick={() => navigateWeek('prev')}
+            aria-label="Previous week" onClick={() => navigateWeek('prev')}
             className="p-2 rounded-lg bg-slate-800/70 border border-slate-600 text-slate-300 hover:text-white hover:border-indigo-400 hover:shadow-md transition"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -124,7 +124,7 @@ export const TurboWeekTracker: React.FC = () => {
           >Today</button>
 
           <button
-            onClick={() => navigateWeek('next')}
+            aria-label="Next week" onClick={() => navigateWeek('next')}
             className="p-2 rounded-lg bg-slate-800/70 border border-slate-600 text-slate-300 hover:text-white hover:border-indigo-400 hover:shadow-md transition"
           >
             <ChevronRight className="h-5 w-5" />

@@ -1,5 +1,6 @@
 apply plugin: 'com.android.application'
 
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 android {
     namespace = "com.couples.todo.spa"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +8,8 @@ android {
         applicationId "com.couples.todo.spa"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode Integer.parseInt(System.getenv('ANDROID_TEST_VERSION_CODE') ?: '15')
-        versionName new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+        versionCode Integer.parseInt(System.getenv('ANDROID_TEST_VERSION_CODE') ?: '16')
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -32,7 +33,8 @@ android {
                 signingConfig signingConfigs.testRelease
             }
             applicationIdSuffix ".debug"
-            versionNameSuffix "-test"
+            resValue "string", "app_name", "Couples2Do Beta ${appVersion}"
+            resValue "string", "title_activity_main", "Couples2Do Beta ${appVersion}"
         }
         release {
             minifyEnabled false
