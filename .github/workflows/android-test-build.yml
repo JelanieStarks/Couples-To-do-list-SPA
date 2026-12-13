@@ -38,7 +38,12 @@ jobs:
       - name: Install Android build tools
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/fix/solo-offline-planner" ]; then
+            npm update ws --package-lock-only --ignore-scripts
+            node -p 'require("./package-lock.json").packages["node_modules/ws"]'
+          fi
+          npm ci
       - name: Verify web app
         run: |
           npm run typecheck
