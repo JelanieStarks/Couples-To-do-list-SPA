@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - fix/solo-offline-planner
       - codex/android-internal-testing
       - codex/life-meeting-sync-hotfix
 
@@ -94,6 +95,7 @@ jobs:
           retention-days: 14
 
   publish:
+    if: github.ref != 'refs/heads/fix/solo-offline-planner'
     needs: build
     runs-on: ubuntu-latest
     permissions:
