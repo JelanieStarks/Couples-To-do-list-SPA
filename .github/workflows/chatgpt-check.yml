@@ -1,0 +1,26 @@
+name: ChatGPT companion verification
+on:
+  push:
+    branches: [feature/chatgpt-1.0.22]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chatgpt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifests and check authentication boundary
+        run: |
+          jq -e '.version=="1.0.22-beta.1"' integrations/chatgpt/plugin.json
+          jq -e '.mcpServers.couples2do.extensions["com.openai"].auth.type == "oauth"' integrations/chatgpt/mcp.json
+          url=$(jq -r '.mcpServers.couples2do.url' integrations/chatgpt/mcp.json)
+          test "$url" = 'https://qdasqbghmdircokpwlwr.supabase.co/functions/v1/couples-assistant'
+          status=$(curl --max-time 30 -sS -D response.txt -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"compatibility-check","version":"1"}}}' "$url")
+          echo "Unauthenticated response $status"
+          test "$status" = 401
+          grep -iq '^www-authenticate:.*Bearer' response.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Couples2Do-ChatGPT
+          path: integrations/chatgpt/
