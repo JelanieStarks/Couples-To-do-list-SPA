@@ -342,7 +342,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, showDate = false, isDr
         </button>
 
         <div className="flex-1 min-w-0 text-[0.95rem]">
-          <div className={`flex ${compact ? 'items-center' : 'items-start'} justify-between gap-3`}>
+          <div className={`task-heading flex ${compact ? 'items-center' : 'items-start'} justify-between gap-3`}>
             <div className="flex-1 min-w-0">
               <h3 className={`font-medium text-slate-100 leading-tight text-[0.95rem] ${task.completed ? 'line-through opacity-70' : ''}`}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -368,8 +368,8 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, showDate = false, isDr
           </div>
 
           {(!compact || forceActions) && (
-            <div className="task-meta-row flex flex-col gap-3 mt-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-slate-400">
+            <div className="task-meta-row flex flex-col gap-3 mt-2">
+              <div className="task-dates flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px] text-slate-400">
                 <div className="flex items-center space-x-1">
                   <span>{assignmentInfo.icon}</span>
                   <span>{assignmentInfo.label}</span>
@@ -395,7 +395,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, showDate = false, isDr
                   </div>
                 )}
               </div>
-              <div className={`flex items-center gap-2 ${forceActions ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
+              <div role="group" aria-label="Task actions" onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()} className={`task-actions flex items-center gap-2 ${forceActions ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
                 {!task.completed && (
                   <button
                     onClick={(e) => { e.stopPropagation(); toggleTaskComplete(task.id); }}

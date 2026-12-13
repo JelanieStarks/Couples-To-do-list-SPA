@@ -97,12 +97,11 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
   React.useEffect(() => { if (!open) setPanel(null); }, [open]);
   const scrollToSection = (key: DrawerSectionKey) => {
     setPanel(key);
-    const ref = sectionRefs[key];
-    const el = ref.current;
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   };
+  useEffect(() => {
+    const area = firstNavItemRef.current?.closest('.drawer-scroll');
+    if (area) area.scrollTop = 0;
+  }, [panel, open]);
 
   const initialSettings = React.useMemo(() => readSettings(), []);
   const [textScale, setTextScale] = useState<number>(() => {
@@ -298,7 +297,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
         </div>
 
         {/* Scrollable content area */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="drawer-scroll flex-1 overflow-y-auto">
           {/* Primary Nav */}
           {panel && <button className="mb-3 px-3 py-2 text-indigo-200" onClick={() => setPanel(null)}>← Menu</button>}
           <nav hidden={!!panel} className={`mb-4 ${variant === 'full' ? 'px-3' : 'px-1'}`} aria-label="Primary" data-tag="drawer-nav">
@@ -339,7 +338,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           {/* Export & Share */}
           <section hidden={panel !== 'export'} ref={sectionRefs.export} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-4 scroll-mt-6`} data-testid="drawer-export">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-2">
-              <h3 className="text-sm font-semibold text-slate-200 mb-2">Export & Share</h3>
+
               <div>
                 <ExportTasks />
               </div>
@@ -349,7 +348,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
           {/* Partner Manager (Invite code, connect form, color settings) */}
           <section hidden={panel !== 'partner'} ref={sectionRefs.partner} className={`${variant === 'full' ? 'px-3' : 'px-1'} mb-6 scroll-mt-6`} data-testid="drawer-partner">
             <div className="rounded-xl border border-slate-700/50 bg-slate-800/40 p-2">
-              <h3 className="text-sm font-semibold text-slate-200 mb-2">Partner & Colors</h3>
+
               <div>
                 <BuddyLinkGarage />
               </div>
@@ -509,7 +508,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
               </span>
             </button>
             {showCompleted && (
-              <div className="space-y-2 max-h-52 overflow-y-auto pr-1 scroll-thin" data-testid="completed-section">
+              <div className="space-y-2" data-testid="completed-section">
                 {completed.length === 0 && (
                   <div className="text-[11px] text-slate-500 flex items-center gap-2"><Inbox className="h-4 w-4" /> None yet</div>
                 )}
@@ -549,7 +548,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, onClose, variant =
               </span>
             </button>
             {showDeleted && (
-              <div className="space-y-2 max-h-56 overflow-y-auto pr-1 scroll-thin" data-testid="deleted-section">
+              <div className="space-y-2" data-testid="deleted-section">
                 {deleted.length === 0 && (
                   <div className="text-[11px] text-slate-500 flex items-center gap-2"><Inbox className="h-4 w-4" /> Trash empty</div>
                 )}

@@ -195,7 +195,7 @@ export const TaskForm: React.FC<{ date?: string }> = ({ date }) => {
         {/* Priority Selection */}
         <div>
           <label className="block text-[11px] font-semibold tracking-wide text-slate-300 mb-2 uppercase">Priority (A1 highest → D lowest)</label>
-          <div className="w-full grid gap-2" style={{gridTemplateColumns: 'repeat(auto-fill,minmax(140px,1fr))'}}>
+          <div className="w-full grid gap-2" style={{gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 12rem),1fr))'}}>
             {priorityOptions.map(opt => {
               const active = formData.priority === opt.value;
               return (

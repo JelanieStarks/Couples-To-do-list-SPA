@@ -14,11 +14,17 @@ export type UpdateInfo = {
   error?: string;
 };
 
-export async function checkForUpdates(currentVersion: string, platform: 'android' | 'windows' | 'web' = 'web'): Promise<UpdateInfo> {
+export function androidChannelMatches(release: { prerelease?: boolean; tag_name?: string }, beta: boolean) {
+  const tag = release.tag_name ?? '';
+  if (beta) return release.prerelease === true && /^android-(beta|test)-v/i.test(tag);
+  return release.prerelease === false && !/(beta|alpha|test|preview|rc\d*)/i.test(tag);
+}
+
+export async function checkForUpdates(currentVersion: string, platform: 'android' | 'windows' | 'web' = 'web', beta = false): Promise<UpdateInfo> {
   try {
     const releases = await fetchReleaseCatalog();
     const windows = selectPlatformRelease(releases, 'windows');
-    const android = selectPlatformRelease(releases, 'android');
+    const android = selectPlatformRelease(platform === 'android' ? releases.filter((item: { prerelease?: boolean; tag_name?: string }) => androidChannelMatches(item, beta)) : releases, 'android');
     const selected = platform === 'android' ? android : platform === 'windows' ? windows : (
       !windows || (android && compareVersions(android.version, windows.version) > 0) ? android : windows
     );

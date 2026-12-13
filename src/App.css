@@ -145,3 +145,82 @@ html[data-android] #root main:has([data-workspace]) > div { padding-inline: 0; }
 html[data-android] #root main [data-workspace] > div > [data-task-editor] { width: 100%; }
 html[data-android] #root main [data-task-editor] :is(input, textarea) { min-width: 0; }
 html[data-android] #root [data-tag="hamburger"] { position: absolute; }
+
+/* Size the action grid against its card, including narrow desktop lanes. */
+.mission-card { container-type: inline-size; min-width: 0; max-width: 100%; }
+.mission-card .task-title-row { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: .5rem; }
+.mission-card .task-title-row > button { width: 44px; height: 44px; }
+.mission-card .task-title-row > div { display: contents; }
+.task-heading { flex-wrap: wrap; align-items: start; gap: .5rem; }
+.task-heading > div:first-child { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.task-heading .task-priority-badge { flex-wrap: wrap; gap: .35rem; margin: 0; max-width: 100%; }
+.task-priority-badge > span { margin: 0; white-space: nowrap; }
+.task-meta-row { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.task-dates > div { max-width: 100%; flex-wrap: wrap; }
+.task-dates svg { flex: none; }
+.mission-card .task-actions {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(44px,1fr));
+  gap: 4px; opacity: 1; align-items: center; justify-items: center;
+  border-top: 1px solid #94a3b827; padding-top: .35rem;
+}
+#root .task-actions button, .task-actions button {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; width: 100%; border-radius: .7rem;
+}
+.task-actions button:is(:focus-visible,:active) { background: #334155; }
+@container (max-width: 29rem) {
+  .task-actions:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .task-heading { display: grid; grid-template-columns: minmax(0,1fr); }
+  .task-heading > div:first-child { flex-basis: auto; }
+}
+@container (max-width: 10rem) {
+  .mission-card .task-actions { grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); }
+  .task-heading { grid-column: 1 / -1; }
+}
+#root button, [data-planner-drawer] button, [data-filter-panel] button, .app-modal-panel button {
+  overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; line-height: 1.3;
+}
+:is(.neon-action-button,.neon-icon-button,.btn-secondary,.week-controls button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 44px; max-width: 100%; white-space: normal; text-wrap: balance; letter-spacing: .015em;
+}
+:is(.neon-icon-button,button svg) { flex-shrink: 0; }
+#root [data-testid="filter-button"] { min-height: 44px; min-width: max-content; padding-inline: .85rem; white-space: nowrap; }
+.today-heading > div:last-child { flex: 1 0 auto; justify-content: space-between; gap: .6rem; max-width: 100%; }
+.today-heading > div:first-child { flex: 1 1 15rem; }
+[data-filter-panel] { overscroll-behavior: contain; scrollbar-width: thin; color-scheme: dark; }
+[data-filter-panel] :is(input:not([type=checkbox]),select) { font-size: max(1rem,16px); min-height: 44px; min-width: 0; }
+[data-filter-panel] .grid > * { min-width: 0; }
+[data-planner-drawer] { max-width: 100vw; container-type: inline-size; }
+.drawer-scroll { min-width: 0; max-width: 100%; overscroll-behavior: contain; scrollbar-color: #64748b transparent; scrollbar-width: thin; padding: .25rem; }
+.drawer-scroll::-webkit-scrollbar { width: 4px; }
+.drawer-scroll::-webkit-scrollbar-track { background: transparent; }
+.drawer-scroll::-webkit-scrollbar-thumb { background: #64748b; }
+.drawer-scroll :is(section, .flex, .grid, .btn-row) > * { min-width: 0; max-width: 100%; }
+.drawer-scroll :is(p,pre,code,h2,h3) { overflow-wrap: anywhere; }
+.drawer-scroll .btn-row { display: flex; align-items: stretch; flex-wrap: wrap; gap: .5rem; }
+.drawer-scroll .btn-row button { flex: 1 0 auto; margin: 0; }
+.drawer-scroll section .neon-hype-panel { border: none; box-shadow: none; padding: .75rem; }
+.drawer-scroll section .rainbow-crunch-border::after { content: none; }
+.drawer-scroll section button { min-height: 44px; }
+.drawer-scroll section .neon-action-button { padding: .65rem .85rem; }
+@container (max-width: 30rem) {
+  .drawer-scroll section > div { padding: .5rem; border: 0; }
+  .drawer-scroll section .flex.justify-between { flex-wrap: wrap; gap: .55rem; }
+  .drawer-scroll section .neon-hype-panel { padding: .6rem; }
+  .drawer-scroll section .neon-action-button { width: 100%; }
+  .drawer-scroll .btn-row { width: 100%; }
+}
+@media (max-width: 767px) {
+  [data-planner-drawer] .drawer-scroll { scrollbar-width: none; }
+  .drawer-scroll::-webkit-scrollbar { width: 0; }
+  .week-controls { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: .5rem; }
+  .week-controls > :nth-child(4), .week-controls > :nth-child(5) { grid-column: 1 / -1; }
+  .week-controls [data-testid="filter-button"] { width: 100%; }
+  #root nav[aria-label="Planner views"] { display: flex; flex-wrap: wrap; gap: .4rem; }
+  #root nav[aria-label="Planner views"] button { flex: 1 0 auto; padding: .55rem .7rem; }
+  #root [data-task-editor] button.neon-action-button { padding-inline: .7rem; }
+  #root [data-workspace] > section:not(.neon-hype-panel) { padding-inline: .9rem; }
+  .app-modal-panel :is(.flex,.grid) > * { min-width: 0; max-width: 100%; }
+}
+
+button[hidden] { display: none !important; }

@@ -92,6 +92,8 @@ function PlannerContent({ compact }) {
   useEffect(() => {
     const pop = event => void navigate(pages[event.state?.plannerPage] ? event.state.plannerPage : 'dashboard', true);
     window.plannerBack = () => {
+      const filters = document.querySelector('[data-filter-panel] [aria-label="Close filters"]');
+      if (filters) { filters.click(); return true; }
       const close = document.querySelector('[data-open="true"] [aria-label="Close drawer"]');
       if (close) { close.click(); return true; }
       if (menu) { setMenu(false); return true; }

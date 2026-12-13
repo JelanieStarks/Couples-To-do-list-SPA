@@ -1,8 +1,8 @@
-Download the **Couples2Do Beta** APK under Assets. Install it over the previous Android test app to keep local work. The production app uses a separate installation.
+Install the signed APK over your existing Couples2Do Android beta. Keep the previous app installed to retain local work.
 
-- Use Solo mode without an account, then choose whether to import your work.
-- After an outage, tap Save & Sync or enable automatic reconnect in Settings.
-- Open Tasks, Day Calendar, Weekly Planner, Routines or Life Meetings from the menu.
-- Find the installed version and build number at the bottom of Settings.
+- Overdue actions now fit within each task card.
+- The filter adapts to the keyboard and includes Reset and Done.
+- Updated menu spacing, export contrast and button alignment.
+- Settings checks the installed Android channel before offering updates.
 
-This Android beta includes the fullscreen layout and draft saving. Please test Back and keyboard behavior on your phone.
+This is a beta. Swipe and drag behavior is unchanged.

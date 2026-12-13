@@ -67,20 +67,20 @@ export const BuddyLinkGarage: React.FC = () => {
 
       {partner ? (
         <div className="space-y-4">
-          <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4">
-            <div className="flex items-center justify-between">
+          <div className="bg-emerald-950/50 rounded-xl p-3">
+            <div className="flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center space-x-3">
                 <div className="bg-green-100 p-2 rounded-full">
                   <Check className="h-5 w-5 text-green-600" />
                 </div>
                 <div>
-                  <p className="font-medium text-green-900">Connected with {partner.name}</p>
-                  <p className="text-sm text-green-700">🎉 You're now sharing tasks and conquering life together!</p>
+                  <p className="font-medium text-emerald-100">Connected with {partner.name}</p>
+                  <p className="text-sm text-emerald-300">Task sharing is on.</p>
                 </div>
               </div>
               <button
                 onClick={unlinkPartnerWithConfirm}
-                className="text-red-600 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors"
+                className="text-rose-300 hover:text-red-700 p-2 rounded-lg hover:bg-red-50 transition-colors"
                 title="Disconnect partner"
               >
                 <Unlink className="h-5 w-5" />
@@ -89,7 +89,7 @@ export const BuddyLinkGarage: React.FC = () => {
           </div>
 
           <div className="rounded-lg border border-slate-700/60 bg-slate-900/50 p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap gap-2 items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-slate-300 mb-1">Your invite code:</p>
                 <p className="font-mono text-lg font-bold text-pink-200 bg-slate-950/80 px-3 py-1 rounded border border-slate-600">{user?.inviteCode}</p>
@@ -119,7 +119,7 @@ export const BuddyLinkGarage: React.FC = () => {
       ) : (
         <div className="space-y-6">
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap gap-2 items-center justify-between mb-3">
               <div className="flex items-center space-x-2">
                 <Share className="h-5 w-5 text-blue-600" />
                 <h3 className="font-medium text-blue-900">Your Invite Code</h3>
@@ -148,7 +148,7 @@ export const BuddyLinkGarage: React.FC = () => {
           </div>
 
           <div className="border-t pt-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap gap-2 items-center justify-between mb-4">
               <h3 className="font-medium text-slate-200">Connect with Partner</h3>
               <button
                 onClick={() => setIsLinkFormVisible(!isLinkFormVisible)}

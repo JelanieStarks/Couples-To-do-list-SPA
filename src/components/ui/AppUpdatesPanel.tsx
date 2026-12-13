@@ -9,6 +9,7 @@ export const AppUpdatesPanel: React.FC = () => {
   const { saveAndSync } = useTask();
   const desktop = typeof window !== 'undefined' ? window.appUpdates : undefined;
   const android = isAndroidApp();
+  const [channel, setChannel] = useState<string>('');
   const [version, setVersion] = useState(pkg.version);
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [stage, setStage] = useState<Stage>('idle');
@@ -33,6 +34,7 @@ export const AppUpdatesPanel: React.FC = () => {
     void androidUpdates.getInfo().then(result => {
       if (!active) return;
       setVersion(result.version);
+      setChannel(result.beta ? 'Beta' : 'Production');
       if (result.ready) { setStage('ready'); setMessage('Android update downloaded. Tap Install Android update.'); }
     }).catch(error => { if (active) setMessage((error as Error).message); });
     const listener = androidUpdates.addListener('downloadProgress', event => { if (active) { setStage('downloading'); setPercent(event.percent); } });
@@ -43,7 +45,10 @@ export const AppUpdatesPanel: React.FC = () => {
     setStage('checking');
     setMessage('Checking the latest releases…');
     try {
-      const result = await checkForUpdates(version, android ? 'android' : desktop ? 'windows' : 'web');
+      const installed = android ? await androidUpdates.getInfo() : null;
+      if (android && typeof installed?.beta !== 'boolean') throw new Error('Cannot confirm the installed update channel.');
+      const result = installed ? await checkForUpdates(installed.version, 'android', installed.beta)
+        : await checkForUpdates(version, desktop ? 'windows' : 'web');
       setInfo(result);
       if (result.error) throw new Error(result.error);
       if (desktop) {
@@ -99,14 +104,14 @@ export const AppUpdatesPanel: React.FC = () => {
     <div className="neon-hype-panel rainbow-crunch-border p-4 space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div><div className="text-xs font-semibold text-slate-300 uppercase tracking-wide">App updates</div>
-          <div className="text-[11px] text-slate-400">Current version: {version}</div></div>
+          <div className="text-[11px] text-slate-400">Current version: {version}{channel && ` · ${channel}`}</div></div>
         <button type="button" className="neon-action-button" data-size="sm" data-testid="drawer-check-updates" disabled={busy} onClick={() => void check()}>
           {stage === 'checking' ? 'Checking…' : 'Check for Updates'}
         </button>
       </div>
       {info?.latestTag && <p className="text-[11px] text-slate-300">Latest for this device: {info.latestTag}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="neon-action-button" data-size="sm" data-testid="drawer-windows-update"
+        <button type="button" className="neon-action-button" data-size="sm" hidden={android} data-testid="drawer-windows-update"
           disabled={busy || (!desktop || stage !== 'ready') && (!info?.windowsExeUrl || (desktop && !(info.windowsNewer ?? info.isNewer)))}
           onClick={() => void (desktop && stage === 'ready' ? install() : downloadWindows())}>
           {desktop && stage === 'ready' ? 'Install Windows update' : 'Download Windows update'}

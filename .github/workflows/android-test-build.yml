@@ -106,7 +106,7 @@ jobs:
 
   publish:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[android-beta]')
-    needs: build
+    needs: [build, mobile-layout]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -127,3 +127,20 @@ jobs:
             --title "Couples2Do Beta ${RELEASE_TAG#android-beta-v}" \
             --prerelease --latest=false \
             --notes-file docs/android-test-release.md
+
+  mobile-layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check narrow layouts in Chrome with synthetic offline data
+        run: |
+          npm install --prefix "$RUNNER_TEMP/layout" playwright-core@1.56.1 --ignore-scripts
+          npm run dev -- --host 127.0.0.1 > "$RUNNER_TEMP/dev.log" 2>&1 &
+          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ > /dev/null
+          NODE_PATH="$RUNNER_TEMP/layout/node_modules" node scripts/mobile-layout.cjs
