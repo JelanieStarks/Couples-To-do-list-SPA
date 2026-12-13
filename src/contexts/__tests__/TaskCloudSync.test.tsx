@@ -40,7 +40,7 @@ const Probe = () => {
   </>;
 };
 const renderCloud = (initial: Task[]) => render(
-  <cloud.context.Provider value={{ user: { id: 'user', householdId: 'household' }, partner: { id: 'partner' }, cloudReady: true, checkCloudSession: async () => 'ready', requestMagicLinkForSync: async () => false }}>
+  <cloud.context.Provider value={{ user: { id: 'user', householdId: 'household' }, partner: { id: 'partner' }, cloudReady: true, pauseCloud: vi.fn(), checkCloudSession: async () => 'ready', requestMagicLinkForSync: async () => false }}>
     <TaskProvider initialTasks={initial}><Probe /></TaskProvider>
   </cloud.context.Provider>,
 );

@@ -768,7 +768,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode; initialTasks?: 
     if (solo) return { ok: true, cloud: false, message: 'Solo mode • This device only', count: tasks.length };
     const result = await syncTaskStore();
     const settings = storage.get<any>(STORAGE_KEYS.SETTINGS) || {};
-    if (result.cloud && result.ok && settings.googleCalendar?.syncEnabled && settings.googleCalendar?.connectStatus === 'ready') {
+    if ((!supabaseSyncEnabled || (result.cloud && result.ok)) && settings.googleCalendar?.syncEnabled && settings.googleCalendar?.connectStatus === 'ready') {
       try { await syncTasksWithGoogle(taskDocRef.current?.getTasks() ?? [], { ...settings.googleCalendar, userId: user?.id }); }
       catch (error) { return { ...result, ok: false, message: `${result.message} Calendar sync: ${(error as Error).message}` }; }
     }
